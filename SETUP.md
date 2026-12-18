@@ -1,6 +1,6 @@
 # Setting up deck-connector for your talk
 
-This guide gets you and a co-presenter writing one slide deck together, each from your own Claude chat. You don't need to write any code. Everything happens in your web browser except one optional Terminal command.
+This guide gets you and a co-presenter writing one slide deck together, each from your own Claude chat. It uses two presenters and one talk to keep things simple. Once it works, adding more presenters or more talks takes a few minutes each (see the end of this guide). You don't need to write any code. Everything happens in your web browser except one optional Terminal command.
 
 **Time:** about 45 minutes, done once by one person (the "organizer"). Your co-presenter only does Part 5.
 
@@ -115,9 +115,28 @@ Claude should greet you by name and list the sections and who owns each. You're 
 - **No slide pictures after several minutes.** Open the **Actions** tab in your deck repo. If "Slide previews" shows a red ✗, click it to see why. To force a rebuild, click **Slide previews** → **Run workflow**, tick **all**, and click **Run workflow**.
 - **Cutting someone off:** remove their line from `USERS`. Their link stops working right away.
 
-## Another talk later
+## Adding a presenter
 
-You have two options:
+Any number of people can work on a deck. For each new person:
 
-- **Simplest:** repeat Parts 1–5 with a new copy of the template and a second Worker (name it something like `deck-connector-fall`).
-- **Keep all your talks in one repo:** add a copy of the `my-talk` folder under a new name, edit its `deck.json`, and add the folder name to each presenter's `decks` list in `USERS`. Each presenter adds one more connector, with the new folder name at the end of their link. GitHub's website can't copy a folder, so this way needs GitHub Desktop, or Claude Code on your computer.
+1. In the deck's `deck.json`, add them under `"people"` (a key and a name), and make them the `"owner"` of any sections that are theirs.
+2. Make a secret string for them (Part 3).
+3. In Cloudflare, open the Worker → **Settings** → **Variables and Secrets** → edit `USERS`. Add an entry inside the `{ }` that names the talk folders they can open, separated from the entry before it by a comma:
+   ```
+   "THIRD-STRING": {"person": "lee", "decks": ["my-talk"]}
+   ```
+   Save and deploy.
+4. Send them their connector link privately (Part 4, step 7). They do Part 5.
+
+## Another talk
+
+One setup can hold all your talks, each in its own folder, and each talk can have its own collaborators: Sam on one, Lee and Pat on the next. Each person sees only the talks you list for them, so Sam never sees Lee and Pat's deck.
+
+1. **Make the folder** by copying `my-talk` under a new name. Use only letters, numbers and dashes, such as `2027-fall-cle`, and don't start the name with `_`. GitHub's website can't copy a folder, and the connector can't create one, so use one of these:
+   - **Claude Code** on your computer: *"Copy my-talk to a new talk folder called 2027-fall-cle, clear out its sections, and push it."*
+   - **GitHub Desktop:** clone the repo, copy the folder in Finder, then commit and push.
+2. **Edit its `deck.json` and `index.qmd`** as in Part 2.
+3. **Update `USERS`.** Your own entry has `"decks": ["*"]`, so you can already open every talk. Add the new folder name to each co-presenter's `decks` list, for example `"decks": ["my-talk", "2027-fall-cle"]`, and add an entry for anyone new.
+4. **Connect.** Each person adds one more connector in Claude.ai, with the new folder name at the end of their link instead of `my-talk`, for example `.../mcp/FIRST-STRING/2027-fall-cle`. Name each connector after its talk so you can tell them apart.
+
+You don't need a new token or Worker, and people already set up keep their secret strings.

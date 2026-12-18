@@ -1,6 +1,9 @@
 # deck-connector
 
-Write a slide deck with a co-presenter, each of you working from your own Claude chat. Each of you owns your own sections: Claude can edit yours and the shared ones, and leaves suggestions on the other person's. After each save you get pictures of the slides and a link to the whole deck.
+Write a slide deck with your co-presenters, each of you working from your own Claude chat. Each of you owns your own sections: Claude can edit yours and the shared ones, and leaves suggestions on everyone else's. After each save you get pictures of the slides and a link to the whole deck.
+
+- **Any number of presenters per deck.** The example has two, but three or more works the same way, each with their own sections.
+- **Many talks, one setup.** Your repo can hold a folder for each talk, and you choose who can open which. Set it up once and reuse it for every talk, each with its own co-presenters, who see only their own talk.
 
 **To use it:** click **Use this template** → **Create a new repository**, make it **Private**, and follow **[SETUP.md](SETUP.md)**. It's click-by-click, takes about 45 minutes, and needs no coding.
 
