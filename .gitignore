@@ -1,4 +1,9 @@
+index.html
+index_files/
+out/
 node_modules/
+.quarto/
 .wrangler/
 .dev.vars
 .DS_Store
+.claude/

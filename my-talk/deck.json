@@ -1,0 +1,14 @@
+{
+  "title": "My Talk",
+  "format": "quarto",
+  "entry": "index.qmd",
+  "people": {
+    "alice": { "name": "Alice" },
+    "bob": { "name": "Bob" }
+  },
+  "sections": [
+    { "file": "sections/01-opening.qmd", "title": "Opening", "owner": "alice" },
+    { "file": "sections/02-middle.qmd", "title": "Middle", "owner": "bob" },
+    { "file": "sections/03-close.qmd", "title": "Close", "owner": "shared" }
+  ]
+}

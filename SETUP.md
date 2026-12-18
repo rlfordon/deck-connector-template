@@ -15,9 +15,9 @@ Keep a notes file open as you go. You'll collect four things along the way: a **
 
 ## Part 1. Make your deck repo (5 minutes)
 
-1. Go to **https://github.com/rlfordon/deck-starter** and click the green **Use this template** button, then **Create a new repository**.
+1. Go to **https://github.com/rlfordon/deck-connector-public** and click the green **Use this template** button, then **Create a new repository**.
 2. Give it a name (for example `talks`) and choose **Private**. Click **Create repository**.
-3. You now have a copy of the starter deck. It has one deck in the folder `my-talk`. You can keep that name.
+3. You now have your own copy. Your deck is in the folder `my-talk` (you can keep that name), and the connector's code is in `_connector`.
 
 ## Part 2. Put in your names (5 minutes)
 
@@ -60,7 +60,7 @@ Or use a password manager's generator: 40 or more characters, letters and number
 1. Sign up or sign in at **https://dash.cloudflare.com**. The free plan is all you need.
 2. In the left menu, open **Workers & Pages** (under Compute), then click **Create** → **Create Worker** (pick the "Hello World" starter if asked).
 3. Name it `deck-connector` and click **Deploy**.
-4. Click **Edit code**. Delete all the sample code. In another tab, open **[worker.js](worker.js)** in this repo and click the **Copy raw file** button (two overlapping squares, top right of the file). Paste it into Cloudflare, then click **Deploy**.
+4. Click **Edit code**. Delete all the sample code. In another tab, open your repo on GitHub, go to `_connector` → `worker.js`, and click the **Copy raw file** button (two overlapping squares, top right of the file). Paste it into Cloudflare, then click **Deploy**.
 5. Go back to the Worker's page and open **Settings** → **Variables and Secrets**. Add three, clicking **Add** for each:
 
    | Type | Name | Value |
@@ -116,5 +116,5 @@ Claude should greet you by name and list the sections and who owns each. You're 
 
 You have two options:
 
-- **Simplest:** repeat Parts 1–5 with a new repo from the template and a second Worker (name it something like `deck-connector-fall`).
+- **Simplest:** repeat Parts 1–5 with a new copy of the template and a second Worker (name it something like `deck-connector-fall`).
 - **Keep all your talks in one repo:** add a copy of the `my-talk` folder under a new name, edit its `deck.json`, and add the folder name to each presenter's `decks` list in `USERS`. Each presenter adds one more connector, with the new folder name at the end of their link. GitHub's website can't copy a folder, so this way needs GitHub Desktop, or Claude Code on your computer.

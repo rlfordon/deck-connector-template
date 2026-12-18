@@ -1,0 +1,8 @@
+## What happens now
+
+Each of us edits our own section from our own Claude.
+
+::: {.notes}
+bit: Bob takes over. This section belongs to Bob.
+⏱ 2:00 to 5:00
+:::

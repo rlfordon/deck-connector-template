@@ -1,0 +1,8 @@
+## Questions
+
+Either presenter can edit this section.
+
+::: {.notes}
+bit: Both presenters. This section is shared.
+⏱ 5:00 to 8:00
+:::
