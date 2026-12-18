@@ -634,4 +634,15 @@ env.GITHUB_TOKEN = "wrong";
 const bad = await call("secret-r", "get_started");
 check("GitHub failures come back as a readable tool error", bad.isError && bad.text.includes("401"), bad.text);
 
+// A malformed USERS secret explains itself instead of "Not found".
+{
+  const good = env.USERS;
+  env.USERS = '{"secret-r": "alice",}';
+  const bad = await worker.fetch(new Request("https://x.test/mcp/secret-r", { method: "POST", body: "{}" }), env);
+  const badText = await bad.text();
+  check("a USERS setting that isn't valid JSON is reported as such", bad.status === 500 && badText.includes("USERS setting is not valid JSON"), badText);
+  check("that report doesn't echo the USERS contents", !badText.includes("secret-r"));
+  env.USERS = good;
+}
+
 console.log(`\n${passed} checks passed`);

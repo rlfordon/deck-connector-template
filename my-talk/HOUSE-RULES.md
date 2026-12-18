@@ -36,7 +36,7 @@ The deck uses Quarto's `clean-revealjs` format with a theme from `themes/`. Thes
 ## Theme
 
 - The deck's look lives in `themes/`. `base.scss` holds the shared parts; each other file is a theme: **swiss** (the starting theme, and the safest choice), **modernist** (cobalt bars; for tech, AI and workshop talks), **mono** (all monospace, hacker-ish), **wayfinding** (signage style, for step-by-step workshops), **destijl** (Mondrian primaries, a new color for each section).
-- Change the theme only when the presenter asks, since it changes every slide for both presenters. `read_theme` shows the themes, `use_theme` switches, `save_theme` edits one or creates a new one (set the same `$t-*` tokens as the others; read `base` first), and `upload_theme` adds a `.scss` file the presenter attaches.
+- Change the theme only when the presenter asks, since it changes every slide for every presenter. `read_theme` shows the themes, `use_theme` switches, `save_theme` edits one or creates a new one (set the same `$t-*` tokens as the others; read `base` first), and `upload_theme` adds a `.scss` file the presenter attaches.
 - To match an organization's colors, change `$t-accent` in the theme. Text colors must reach 4.5:1 contrast on white; if a brand color is too light, use a darker shade for text and keep the brand color for bars and fills.
 - After any theme change, check the slide pictures.
 

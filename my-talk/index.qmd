@@ -1,6 +1,6 @@
 ---
 title: "My Talk"
-subtitle: "A starter deck for two presenters"
+subtitle: "A starter deck for co-presenters"
 author:
   - Alice
   - Bob

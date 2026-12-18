@@ -41,7 +41,7 @@ const MAX_UPLOAD_BYTES = 10 * 1024 * 1024;
 const IMAGE_TYPES = { png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", gif: "image/gif", webp: "image/webp", svg: "image/svg+xml" };
 
 const INSTRUCTIONS =
-  "This connector edits a slide deck that two presenters share. Call get_started first in every " +
+  "This connector edits a slide deck that several presenters share. Call get_started first in every " +
   "conversation: it says who you are working for, which sections they own, and the house rules. " +
   "Read a section before saving it. Save only to the presenter's own or shared sections; use " +
   "suggest_change for anyone else's. After saving, slide pictures take about three minutes to rebuild. " +
@@ -419,6 +419,15 @@ function usersOf(env) {
 
 const personOf = (entry) =>
   typeof entry === "string" ? entry : entry && typeof entry === "object" && typeof entry.person === "string" ? entry.person : null;
+
+function usersReadable(env) {
+  try {
+    const users = JSON.parse(env.USERS || "{}");
+    return !!users && typeof users === "object" && !Array.isArray(users);
+  } catch {
+    return false;
+  }
+}
 
 function lookupUser(env, secret) {
   const users = usersOf(env);
@@ -1024,7 +1033,7 @@ const TOOLS = [
     name: "save_theme",
     title: "Save a theme",
     description:
-      "Edits the deck's current theme, or with name creates or edits another theme file and switches the deck to it. Themes change the look of every slide, for both presenters, so confirm with the presenter first. " +
+      "Edits the deck's current theme, or with name creates or edits another theme file and switches the deck to it. Themes change the look of every slide, for every presenter, so confirm with the presenter first. " +
       "Write Quarto reveal.js SCSS. Variables go under /*-- scss:defaults --*/ and CSS rules under /*-- scss:rules --*/; at least one of those markers is required. " +
       "If the deck's themes build on base.scss, a new theme should set the same $t-* tokens as the existing ones: read_theme a current theme and base first.",
     inputSchema: {
@@ -1062,7 +1071,7 @@ const TOOLS = [
   {
     name: "use_theme",
     title: "Switch theme",
-    description: "Switches the whole deck to another theme that is already in the repo (read_theme lists them). Confirm with the presenter first: it changes every slide for both presenters.",
+    description: "Switches the whole deck to another theme that is already in the repo (read_theme lists them). Confirm with the presenter first: it changes every slide for every presenter.",
     inputSchema: {
       type: "object",
       properties: { name: { type: "string", description: "Theme name, such as swiss" } },
@@ -1179,6 +1188,11 @@ export default {
     const match = url.pathname.match(/^\/mcp\/([^/]+)(?:\/([^/]+))?\/?$/);
     if (!match) return new Response("Not found", { status: 404 });
 
+    // A USERS secret that isn't valid JSON would otherwise make every link
+    // "Not found", with no hint why. Say so; it reveals nothing about anyone.
+    if (!usersReadable(env)) {
+      return json(rpcError(null, -32603, "Connector is not configured: the USERS setting is not valid JSON. Check it with a JSON validator, fix it, and save it again."), 500);
+    }
     const secret = safeDecode(match[1]);
     const entry = lookupUser(env, secret);
     if (!entry) return new Response("Not found", { status: 404 });

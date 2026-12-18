@@ -7,7 +7,7 @@ This guide gets you and a co-presenter writing one slide deck together, each fro
 **You'll need:**
 - A GitHub account (free)
 - A Cloudflare account (free; you'll make one in Part 3)
-- Claude.ai, for each presenter
+- Claude.ai, for each presenter. **If your Claude account comes through your institution** (a Team or Enterprise plan), an administrator may have to allow custom connectors before you can add one. A personal account (free or paid) works without that.
 
 Keep a notes file open as you go. You'll collect four things along the way: a **GitHub token**, **one secret string per presenter**, your **Worker address**, and each presenter's **connector link**.
 
@@ -15,7 +15,7 @@ Keep a notes file open as you go. You'll collect four things along the way: a **
 
 ## Part 1. Make your deck repo (5 minutes)
 
-1. Go to **https://github.com/rlfordon/deck-connector-template** and click the green **Use this template** button, then **Create a new repository**.
+1. Go to the template's page on GitHub (**https://github.com/rlfordon/deck-connector-template**) and click the green **Use this template** button, then **Create a new repository**.
 2. Give it a name (for example `talks`) and choose **Private**. Click **Create repository**.
 3. You now have your own copy. Your deck is in the folder `my-talk` (you can keep that name), and the connector's code is in `_connector`.
 
@@ -33,7 +33,7 @@ All of this is done on github.com, in your new repo.
    ```
 3. Under `"sections"`, change each `"owner"` to one of those keys, or to `"shared"` for a section either of you can edit. Change the `"title"`s and the deck `"title"` at the top if you like.
 4. Click **Commit changes**.
-5. Open `my-talk` → `index.qmd` the same way, and change the title, the two author names and the `footer:` line. Commit.
+5. Open `my-talk` → `index.qmd` the same way, and change the title, the author names and the `footer:` line. Commit. (This is also where you change them later: no Claude tool edits `index.qmd`.)
 6. Open `my-talk` → `HOUSE-RULES.md` and skim it. Every presenter's Claude reads this file first and follows it. Edit it now or later to describe your slide style.
 
 Don't worry about adding sections now. Claude can add them later.
@@ -43,7 +43,7 @@ Don't worry about adding sections now. Claude can add them later.
 **A GitHub token**, so the connector can save to your repo:
 
 1. On GitHub, click your photo (top right) → **Settings** → **Developer settings** (bottom of the left menu) → **Personal access tokens** → **Fine-grained tokens** → **Generate new token**.
-2. Name it `deck-connector`. Set the expiration a few months out, past your talk date.
+2. Name it `deck-connector`. Set the expiration as far out as GitHub allows (a year, say), since one token serves all your talks. Put a reminder in your calendar a week before it expires: when it does, Claude can no longer save, and you'll need to make a new one and replace `GITHUB_TOKEN` (Part 4).
 3. Under **Repository access**, choose **Only select repositories** and pick your deck repo.
 4. Under **Permissions**, choose **Repository permissions** → **Contents** → **Read and write**. Leave everything else alone.
 5. Click **Generate token** and copy it into your notes. GitHub shows it only once.
@@ -58,7 +58,7 @@ Or use a password manager's generator: 40 or more characters, letters and number
 
 ## Part 4. Start the connector on Cloudflare (15 minutes)
 
-1. Sign up or sign in at **https://dash.cloudflare.com**. The free plan is all you need.
+1. Sign up or sign in at **https://dash.cloudflare.com**. The free plan is all you need. If Cloudflare asks you to choose a `workers.dev` subdomain, pick anything (your name, say). It becomes part of your Worker's address.
 2. In the left menu, open **Workers & Pages** (under Compute), then click **Create** → **Create Worker** (pick the "Hello World" starter if asked).
 3. Name it `deck-connector` and click **Deploy**.
 4. Click **Edit code**. Delete all the sample code. In another tab, open your repo on GitHub, go to `_connector` → `worker.js`, and click the **Copy raw file** button (two overlapping squares, top right of the file). Paste it into Cloudflare, then click **Deploy**.
@@ -74,7 +74,9 @@ Or use a password manager's generator: 40 or more characters, letters and number
    ```
    {"FIRST-STRING": {"person": "maria", "decks": ["*"]}, "SECOND-STRING": {"person": "sam", "decks": ["my-talk"]}}
    ```
-   `"*"` gives the organizer every deck in the repo. The co-presenter gets just this one.
+   `"*"` gives the organizer every deck in the repo. The co-presenter gets just this one. Each `"person"` must be **exactly** a key from `deck.json` (`maria`, not `Maria`), and a person keeps the same key in every talk.
+
+   One misplaced quote or comma and no link works, so paste your finished `USERS` into any online JSON checker (search "JSON validator") before saving it. If it's still wrong, Claude reports that `USERS` is not valid.
 
    Click **Deploy** (or **Save**) when you're done.
 6. Find your Worker's address on its page. It looks like `https://deck-connector.something.workers.dev`. Copy it into your notes.
@@ -91,11 +93,12 @@ Send your co-presenter their link privately, not in a shared document. Then each
 
 1. In Claude.ai, go to **Customize** → **Connectors** → **Add custom connector**.
 2. Name it after the talk (e.g. "Spring talk deck") and paste your connector link. Save.
+   *Using a Claude Project?* Turn the connector on in a chat inside the Project, and Claude can draw on the Project's files (your past decks, notes and sources) while it writes your sections.
 3. Start a new chat, make sure the connector is switched on, and type: **Get started with the deck.**
 
 Claude should greet you by name and list the sections and who owns each. You're set.
 
-**To send images to slides by attaching them in chat:** in Claude.ai settings, turn on code execution and allow network access to your Worker's domain (`deck-connector.something.workers.dev`). Without this everything else still works, but you'll have to add images to the repo's `my-talk/images/` folder on GitHub yourself.
+**To attach images, theme files and downloads in chat:** in Claude.ai's settings, turn on code execution (the option that lets Claude run code and create files), and add your Worker's domain (`deck-connector.something.workers.dev`) to the domains it may reach over the network. This lets Claude send a picture you attach straight into the deck, and hand you the deck or handout as a file. Without it, everything else still works, but you'll add images to `my-talk/images/` on GitHub yourself. On an institutional plan, an administrator may control this setting.
 
 ---
 
@@ -112,16 +115,26 @@ Claude should greet you by name and list the sections and who owns each. You're 
 
 ## If something goes wrong
 
-- **Claude says "Not found" or can't connect.** Check the connector link: no extra spaces, the right string, and `/my-talk` at the end. Check that `USERS` is pasted exactly, with straight quotes `"` rather than curly ones.
+- **Claude says "Not found" or can't connect.** Check the connector link: no extra spaces, the right string, and the talk folder at the end. Check that `USERS` has straight quotes `"` rather than curly ones, and that the `"person"` matches a key in that talk's `deck.json` exactly.
+- **Claude says `USERS` is not valid.** A quote, comma or brace is missing. Paste it into a JSON checker, fix it, and save it again.
 - **Claude says it can't save.** The GitHub token may be missing **Contents: Read and write**, may point at the wrong repo, or may have expired. Make a new one and replace `GITHUB_TOKEN`.
 - **No slide pictures after several minutes.** Open the **Actions** tab in your deck repo. If "Slide previews" shows a red ✗, click it to see why. To force a rebuild, click **Slide previews** → **Run workflow**, tick **all**, and click **Run workflow**.
 - **Cutting someone off:** remove their line from `USERS`. Their link stops working right away.
+
+## Rearranging sections
+
+Claude can add a section, but it can't delete, reorder or rename sections, or change who owns one. Do these on GitHub, in two files that have to agree:
+
+- **`deck.json`:** the `"sections"` list sets the order, the titles and the owners.
+- **`index.qmd`:** one `{{< include sections/... >}}` line per section, in the same order as `deck.json`.
+
+To delete a section, remove it from both files, then delete its file in `sections/`. To reorder, move it in both lists. To change an owner, edit `"owner"` in `deck.json`.
 
 ## Adding a presenter
 
 Any number of people can work on a deck. For each new person:
 
-1. In the deck's `deck.json`, add them under `"people"` (a key and a name), and make them the `"owner"` of any sections that are theirs.
+1. In the deck's `deck.json`, add them under `"people"` (a key and a name), and make them the `"owner"` of any sections that are theirs. Add their name to `author:` (and the `footer:` line, if you like) in `index.qmd`.
 2. Make a secret string for them (Part 3).
 3. In Cloudflare, open the Worker → **Settings** → **Variables and Secrets** → edit `USERS`. Add an entry inside the `{ }` that names the talk folders they can open, separated from the entry before it by a comma:
    ```
@@ -142,3 +155,7 @@ One setup can hold all your talks, each in its own folder, and each talk can hav
 4. **Connect.** Each person adds one more connector in Claude.ai, with the new folder name at the end of their link instead of `my-talk`, for example `.../mcp/FIRST-STRING/2027-fall-cle`. Name each connector after its talk so you can tell them apart.
 
 You don't need a new token or Worker, and people already set up keep their secret strings.
+
+**Themes:** each talk has its own copy of the themes, taken from the folder you copied. Changing a theme in one talk doesn't change the others.
+
+**Retiring a talk:** remove its name from people's `decks` lists. To remove it entirely, delete the folder. Its slide pictures disappear from the `previews` branch at the next build.

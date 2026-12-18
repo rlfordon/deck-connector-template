@@ -2,7 +2,7 @@
 
 ## Why we are here
 
-One deck, two presenters, two Claudes.
+One deck, several presenters, each with their own Claude.
 
 ::: {.notes}
 bit: Alice opens. This section belongs to Alice.

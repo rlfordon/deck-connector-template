@@ -4,7 +4,7 @@ A small MCP server that lets Claude (in Claude.ai, the desktop app, or a Project
 
 The repo can hold one deck at its root, or many decks, one per top-level folder (for example a `talks` repo with `2027-04-spring-talk/` and `2027-09-fall-talk/`). Each presenter is let into only the deck folders listed for them.
 
-It is one file, `worker.js`, with no dependencies, and runs as a Cloudflare Worker (the free plan is enough). Each group of presenters runs its own copy, pointed at its own deck repo.
+It is one file, `worker.js`, with no dependencies, and runs as a Cloudflare Worker (the free plan is enough). One Worker serves one repo, which can hold all of an organizer's talks.
 
 ## Set it up for your own talk
 
@@ -26,7 +26,9 @@ The rest of this page is reference: how the connector works and what it expects.
 | `deck_link` | A link that opens the latest rendered deck in the presenter's browser, optionally at a section, plus links to the attendee handout (`/handout.html`, `/handout.pdf`) |
 | `list_images` | Image files available to use |
 | `upload_image` | A one-time link Claude uses to send an attached image straight to `images/` |
-| `read_theme` / `save_theme` | Read and change the deck's look (`theme.scss`); switches it on in `index.qmd` |
+| `read_theme` / `save_theme` | Read a theme, or edit one or create a new one in the deck's `themes/` folder; switches the deck to it in `index.qmd` |
+| `use_theme` | Switch the deck to another theme already in `themes/` |
+| `upload_theme` | A one-time link Claude uses to send an attached `.scss` theme file to `themes/` |
 
 ## Seeing the deck
 
@@ -45,7 +47,7 @@ Each deck, whether it is the repo root or a deck folder, has:
 - `deck.json`: title, `format` (`quarto` or `html`), people, and the ordered list of sections with an `owner` each (a person key, or `shared`).
 - `HOUSE-RULES.md`: instructions every Claude reads first.
 - `sections/`: one file per section.
-- Optionally `theme.scss` (or the path in `deck.json` under `theme`); `save_theme` creates it.
+- Optionally a theme: `theme` in `deck.json` names the current one (the template uses `themes/swiss.scss`, with `themes/base.scss` shared by all of them). Without it, `save_theme` creates `theme.scss`.
 - For Quarto decks, `index.qmd` with one `{{< include sections/... >}}` line per section and nothing else between them. Paths in `deck.json` and `index.qmd` are relative to the deck, so a deck folder can be moved into a bigger repo unchanged.
 - `scripts/` (optional in a deck folder): `build.py` and `make-previews.mjs`, which build the slide pictures.
 
@@ -56,12 +58,12 @@ talks/
   .github/workflows/previews.yml   from this repo
   scripts/                         from this repo
   _connector/                      the connector's code; never opened as a deck
-  _Meta/                           private notes; the connector never opens it
+  _notes/                          private notes; the connector never opens it
   2027-04-spring-talk/             a deck folder, laid out as above
   2027-09-fall-talk/
 ```
 
-A deck folder is any top-level folder with a `deck.json` whose name uses only letters, numbers, `.`, `_` and `-`, and does not start with `_` or `.`. So `_Meta`, `.github` and anything starting with `_` can never be opened as a deck. The previews job finds which deck folders changed, builds each one the same way as a single-deck repo, and puts its pictures under `<deck folder>/` on the `previews` branch, leaving the other decks' pictures alone. A deck folder that has its own `scripts/` uses them; otherwise the repo's `scripts/` are used. Saves to suggestions and `.md` files do not trigger a build. To rebuild every deck (after changing `scripts/`, say), run the workflow by hand from the Actions tab with "all" ticked.
+A deck folder is any top-level folder with a `deck.json` whose name uses only letters, numbers, `.`, `_` and `-`, and does not start with `_` or `.`. So `_notes`, `.github` and anything starting with `_` can never be opened as a deck. The previews job finds which deck folders changed, builds each one the same way as a single-deck repo, and puts its pictures under `<deck folder>/` on the `previews` branch, leaving the other decks' pictures alone. A deck folder that has its own `scripts/` uses them; otherwise the repo's `scripts/` are used. Saves to suggestions and `.md` files do not trigger a build. To rebuild every deck (after changing `scripts/`, say), run the workflow by hand from the Actions tab with "all" ticked.
 
 The GitHub token can read the whole repo, so the Worker is what keeps a presenter inside their deck folders: every file name Claude sends is checked, and anything that would climb out of the deck folder (`..`, a leading `/`, backslashes, or the same written with `%` codes) is refused. The tests try these attacks.
 
@@ -72,7 +74,7 @@ The GitHub token can read the whole repo, so the Worker is what keeps a presente
 3. **Worker.** In the Cloudflare dashboard, create a Worker named `deck-connector` and paste in `worker.js`. (With Node installed, `npx wrangler deploy` from `_connector/` does the same.)
 4. **Settings → Variables and Secrets** on the Worker:
    - `GITHUB_REPO` (text): `owner/repo`
-   - `GITHUB_BRANCH` (text): `main`
+   - `GITHUB_BRANCH` (text, optional): defaults to `main`
    - `GITHUB_TOKEN` (secret): the token from step 1
    - `USERS` (secret): who each string belongs to, and which decks they may open. For a repo with one deck at its root: `{"<alice's string>": "alice", "<bob's string>": "bob"}`. For a repo of deck folders, list the folders per person: `{"<alice's string>": {"person": "alice", "decks": ["*"]}, "<bob's string>": {"person": "bob", "decks": ["2027-04-spring-talk"]}}`. `"*"` means every deck folder (for the owner). The person must match a key under `people` in that deck's `deck.json`.
 5. **Add to Claude.** Customize → Connectors → Add custom connector, with the URL `https://deck-connector.<your-subdomain>.workers.dev/mcp/<your string>` for a deck at the repo root, or `https://deck-connector.<your-subdomain>.workers.dev/mcp/<your string>/<deck folder>` for a deck folder, for example `.../mcp/<bob's string>/2027-04-spring-talk`. Someone working on two decks adds two connectors, one per deck.
@@ -85,10 +87,10 @@ Treat each person's URL like a password. To cut someone off, remove their entry 
 node _connector/test/worker.test.mjs
 ```
 
-The tests run the Worker against an in-memory stand-in for GitHub; they need no network or accounts. Without Node, Quarto's bundled Deno works too:
+The tests run the Worker against an in-memory stand-in for GitHub; they need no network or accounts. Without Node, Deno works too:
 
 ```
-~/.local/quarto-*/bin/tools/aarch64/deno run --allow-read --no-check _connector/test/worker.test.mjs
+deno run --allow-read --no-check _connector/test/worker.test.mjs
 ```
 
 ## Limits
