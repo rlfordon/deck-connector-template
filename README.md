@@ -11,4 +11,10 @@ What's in here:
 - `_connector/`: the connector itself (`worker.js`), which you paste into Cloudflare during setup. Its [README](_connector/README.md) explains how it works.
 - `.github/` and `scripts/`: take a picture of every slide after each change.
 
-MIT licensed. See [LICENSE](LICENSE).
+## Credits
+
+**Built with** [Quarto](https://quarto.org) and [reveal.js](https://revealjs.com) for the slides, [Playwright](https://playwright.dev) for the slide pictures, [Cloudflare Workers](https://workers.cloudflare.com) to run the connector, and the [Model Context Protocol](https://modelcontextprotocol.io) to connect it to Claude. Thanks to the people who make them.
+
+## License
+
+MIT. See [LICENSE](LICENSE).
