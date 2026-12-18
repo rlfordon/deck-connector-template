@@ -1,0 +1,47 @@
+{
+  "commit": "4e089896f51adfa9a215d9982d2251d632ae419e",
+  "built_at": "2026-12-18T20:10:54.727Z",
+  "slides": [
+    {
+      "n": 1,
+      "section": "title",
+      "title": "My Talk",
+      "file": "slide-001.jpg",
+      "h": 0,
+      "v": 0
+    },
+    {
+      "n": 2,
+      "section": "01-opening",
+      "title": "Getting started",
+      "file": "slide-002.jpg",
+      "h": 1,
+      "v": 0
+    },
+    {
+      "n": 3,
+      "section": "01-opening",
+      "title": "Why we are here",
+      "file": "slide-003.jpg",
+      "h": 1,
+      "v": 1
+    },
+    {
+      "n": 4,
+      "section": "02-middle",
+      "title": "What happens now",
+      "file": "slide-004.jpg",
+      "h": 1,
+      "v": 2
+    },
+    {
+      "n": 5,
+      "section": "03-close",
+      "title": "Questions",
+      "file": "slide-005.jpg",
+      "h": 1,
+      "v": 3
+    }
+  ],
+  "source": "4e089896f51adfa9a215d9982d2251d632ae419e"
+}
