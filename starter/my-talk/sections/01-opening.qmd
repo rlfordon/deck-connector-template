@@ -1,0 +1,8 @@
+## Why we are here
+
+One deck, two presenters, two Claudes.
+
+::: {.notes}
+bit: Alice opens. This section belongs to Alice.
+⏱ 0:00 to 2:00
+:::

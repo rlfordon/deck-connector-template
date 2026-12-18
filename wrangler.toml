@@ -1,0 +1,11 @@
+name = "deck-connector"
+main = "worker.js"
+compatibility_date = "2026-11-01"
+
+[vars]
+GITHUB_REPO = "your-github-name/your-deck-repo"
+GITHUB_BRANCH = "main"
+
+# Secrets, set once with `npx wrangler secret put <NAME>`:
+#   GITHUB_TOKEN  fine-grained GitHub token, this one repo only, Contents: read and write
+#   USERS         JSON mapping each person's secret to their key in deck.json

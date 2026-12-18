@@ -1,0 +1,6 @@
+index.html
+index_files/
+out/
+node_modules/
+.quarto/
+.DS_Store
