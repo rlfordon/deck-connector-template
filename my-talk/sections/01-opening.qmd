@@ -1,3 +1,5 @@
+# Getting started {.divider number="1"}
+
 ## Why we are here
 
 One deck, two presenters, two Claudes.

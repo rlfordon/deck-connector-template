@@ -33,7 +33,8 @@ All of this is done on github.com, in your new repo.
    ```
 3. Under `"sections"`, change each `"owner"` to one of those keys, or to `"shared"` for a section either of you can edit. Change the `"title"`s and the deck `"title"` at the top if you like.
 4. Click **Commit changes**.
-5. Open `my-talk` → `HOUSE-RULES.md` and skim it. Every presenter's Claude reads this file first and follows it. Edit it now or later to describe your slide style.
+5. Open `my-talk` → `index.qmd` the same way, and change the title, the two author names and the `footer:` line. Commit.
+6. Open `my-talk` → `HOUSE-RULES.md` and skim it. Every presenter's Claude reads this file first and follows it. Edit it now or later to describe your slide style.
 
 Don't worry about adding sections now. Claude can add them later.
 
@@ -105,7 +106,7 @@ Claude should greet you by name and list the sections and who owns each. You're 
 - "Suggest a change to Sam's section." (Claude can't edit someone else's section, but it can leave them a suggestion.)
 - "Give me the link to the whole deck."
 
-**Changing how the deck looks:** see [QUARTO.md](QUARTO.md) for themes, presenting tips, and what the slide files look like.
+**Changing how the deck looks:** the deck starts in the Swiss theme, and four more come with it. See [QUARTO.md](QUARTO.md) for pictures of each, plus presenting tips.
 
 ## If something goes wrong
 

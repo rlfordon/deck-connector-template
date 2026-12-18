@@ -33,23 +33,40 @@ Quarto can also do two-column layouts, points that appear one at a time, code, t
 
 ## Changing the look
 
-The look (colors, fonts, backgrounds) applies to the whole deck, so agree on it with your co-presenter first. There are three ways to change it.
+The look (colors, fonts, layout details) applies to the whole deck, so agree on it with your co-presenter first. Then just ask Claude: "switch the deck to wayfinding." The new look shows up in about three minutes.
 
-**1. Ask Claude to design one.** This is the easiest. Describe what you want ("navy and cream, a serif font for headings, lots of white space", or "match our school colors, #BB0000 and gray"). Claude writes a theme file, saves it, and switches the deck to it. Check the slide pictures afterwards. You can keep several themes and ask Claude to switch between them.
+### The themes included
 
-**2. Use one of Quarto's built-in themes.** Quarto comes with 12: `default`, `simple`, `serif`, `sky`, `beige`, `solarized`, `dark`, `night`, `moon`, `blood`, `league` and `dracula`. You can see them in Quarto's [theme guide](https://quarto.org/docs/presentations/revealjs/themes.html). To pick one, open `my-talk/index.qmd` on GitHub, click the pencil, and add a `theme:` line under `revealjs:`, indented to match the lines around it:
+Your deck starts in **Swiss**. Five themes come with it, each based on a named design tradition. All of them pass accessibility contrast standards (WCAG AA), and all of them support the same slide layouts (dividers, columns, big numbers, quotes, figure panels), so you can switch at any point without rewriting slides.
 
-```
-format:
-  revealjs:
-    theme: simple
-```
+**Swiss:** strict grid, flush-left type, black plus one red. The safest choice for anything.
 
-Commit the change. The new look shows up in about three minutes.
+![Four sample slides in the Swiss theme](docs/themes/swiss.jpg)
 
-**3. Use a theme someone else made.** A Quarto theme is a single `.scss` file. You can download one and attach it in your Claude chat, and Claude adds it to the deck. Places to find them:
+**Modernist:** geometric type, cobalt bars and bands, numbered sections. Good for tech, AI and workshop talks.
 
-- Quarto's [theme guide](https://quarto.org/docs/presentations/revealjs/themes.html) explains how theme files work, if you'd like to adjust one yourself.
-- Quarto's [extensions list](https://quarto.org/docs/extensions/) includes complete slide styles from the community, such as [clean-revealjs](https://github.com/grantmcdermott/quarto-revealjs-clean). These are bigger than a single theme file and need a computer with Quarto installed (or Claude Code) to add. Often it's easier to ask Claude to make a theme "in the style of" one you like.
+![Four sample slides in the Modernist theme](docs/themes/modernist.jpg)
 
-Attaching files needs code execution switched on in Claude.ai. See Part 5 of [SETUP.md](SETUP.md).
+**Mono:** all monospace on white, bold in reverse video, a block cursor after headings. For tech talks with a hacker-ish tone.
+
+![Four sample slides in the Mono theme](docs/themes/mono.jpg)
+
+**Wayfinding:** like transit signage, with headings on black sign panels, a signal-yellow stripe, and arrows for bullets. Built for step-by-step workshops and legible from the back row.
+
+![Four sample slides in the Wayfinding theme](docs/themes/wayfinding.jpg)
+
+**De Stijl:** Mondrian's black lines and primary colors. Each section takes the next color, so the audience can tell where they are in a long workshop.
+
+![Four sample slides in the De Stijl theme](docs/themes/destijl.jpg)
+
+### Matching your organization's colors
+
+Every theme has one accent color. Ask Claude to change it ("use our school color, #0B3D91, as the accent"). Text in the accent color has to stay readable (4.5:1 contrast on white), and Claude checks this. If your color is too light, Claude uses a darker shade for text and keeps your color for bars and fills.
+
+### Making your own theme, or using someone else's
+
+- **Ask Claude to design one.** Describe what you want ("navy and cream, a serif font for headings, lots of white space"). Claude writes it as a new theme alongside the others, so you can always switch back.
+- **Use a theme file someone else made.** A theme is a single `.scss` file. Attach it in your Claude chat and Claude adds it to the deck, adjusting it to work with the deck's layouts if needed. (This needs code execution switched on in Claude.ai; see Part 5 of [SETUP.md](SETUP.md).)
+- **Learn how themes work:** Quarto's [theme guide](https://quarto.org/docs/presentations/revealjs/themes.html) explains the format, and its [extensions list](https://quarto.org/docs/extensions/) has more slide styles from the community.
+
+The themes here are built on Grant McDermott's [clean-revealjs](https://github.com/grantmcdermott/quarto-revealjs-clean) format (included in `my-talk/_extensions/`).

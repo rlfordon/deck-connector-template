@@ -1,13 +1,19 @@
 ---
 title: "My Talk"
 subtitle: "A starter deck for two presenters"
-author: "Alice and Bob"
+author:
+  - Alice
+  - Bob
+lang: en
 format:
-  revealjs:
-    width: 1280
-    height: 720
+  clean-revealjs:
+    theme: [default, _extensions/grantmcdermott/clean/clean.scss, themes/base.scss, themes/swiss.scss]
+    width: 1150
+    height: 700
+    margin: 0.05
     slide-number: true
     transition: none
+    footer: "Alice & Bob · My Talk"
 ---
 
 {{< include sections/01-opening.qmd >}}

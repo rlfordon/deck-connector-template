@@ -1,0 +1,118 @@
+/*-- scss:defaults --*/
+
+// Monospace. Every glyph on one grid: a typewriter / terminal deck on plain white.
+// Black and white only; bold text is set in reverse (white on black), a static
+// block cursor ends each heading, quotes get "> " prefixes, tables are ruled
+// like ASCII tables. For a joint talk, $t-accent colors the cursor, markers and
+// section numbers (keep >= 4.5:1 on white).
+// Load after base.scss. AA: ink 18.9:1, muted 7.0:1 on white.
+@import url('https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=JetBrains+Mono:ital,wght@0,400;0,700;0,800;1,400&display=swap');
+
+$t-ink: #111111;
+$t-muted: #595959;
+$t-accent: #111111;
+$t-rule: #111111;
+$t-panel: #ffffff;
+$t-strong-color: #ffffff;
+$t-body-font: ("JetBrains Mono", Menlo, Consolas, monospace);
+$t-head-font: ("Space Mono", "JetBrains Mono", Menlo, monospace);
+$t-label-font: ("JetBrains Mono", Menlo, Consolas, monospace);
+$t-head-weight: 700;
+$t-head-tracking: -0.02em;
+$t-h2-size: 1.38em;
+
+/*-- scss:rules --*/
+
+// Monospace runs wide: a slightly smaller root keeps lines from wrapping
+.reveal { font-size: 26px; }
+.reveal p,
+.reveal li { line-height: 1.5; }
+
+// Static block cursor after every heading
+.reveal h2::after,
+#title-slide .title::after {
+  content: "";
+  display: inline-block;
+  width: 0.55em;
+  height: 0.95em;
+  margin-left: 0.25em;
+  vertical-align: -0.12em;
+  background: $t-accent;
+}
+.reveal h2 { margin-bottom: 0.9em; }
+
+// Bold in reverse video
+.reveal strong {
+  background: $t-ink;
+  color: #ffffff;
+  padding: 0 0.2em;
+  font-weight: 700;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+
+.reveal ul { list-style-type: "-  "; padding-left: 1.4em; }
+.reveal ul ul { list-style-type: "·  "; }
+.reveal ul ul li:before { content: none; }
+.reveal ol { list-style-type: decimal-leading-zero; padding-left: 2.2em; }
+.reveal ul li::marker,
+.reveal ol li::marker { color: $t-accent; font-weight: 700; }
+
+// ASCII-style tables: every cell ruled
+.reveal table { border-collapse: collapse; }
+.reveal .slides table { border: 2px solid $t-ink; }
+.reveal table th,
+.reveal table td {
+  border: 1px solid $t-ink;
+  padding: 0.3em 0.55em;
+}
+.reveal table thead th {
+  text-transform: uppercase;
+  font-size: max(0.85em, 18px);
+  border-bottom: 2px solid $t-ink;
+}
+.reveal .slides table tr:last-child td { border-bottom: 1px solid $t-ink; }
+
+// Quotes as email-style "> " lines
+.reveal blockquote { border-left: 0; padding-left: 0; }
+.reveal blockquote p::before { content: "> "; color: $t-muted; }
+.reveal blockquote p:last-child { color: $t-muted; }
+
+.reveal .figure-panel {
+  background: none;
+  border: 2px solid $t-ink;
+}
+.reveal .figure-panel figcaption::before,
+.reveal .figure-panel .figure-caption::before { content: "fig. "; font-weight: 700; color: $t-ink; }
+.reveal .excerpt {
+  background: none;
+  border: 2px solid $t-ink;
+}
+.reveal .excerpt .label {
+  display: inline-block;
+  background: $t-ink;
+  color: #ffffff;
+  padding: 0.1em 0.4em;
+  margin-bottom: 0.4em;
+}
+
+.reveal .stat-number { font-size: 3.2em; letter-spacing: -0.05em; }
+.reveal .stat-label::before { content: "// "; }
+
+// Title slide
+#title-slide .title { font-size: 2.1em; line-height: 1.15; }
+#title-slide .subtitle { color: $t-muted; }
+#title-slide .subtitle::before { content: "-- "; }
+#title-slide .quarto-title-authors {
+  border-top: 2px solid $t-ink;
+  padding-top: 0.6em;
+}
+
+// Dividers: [2] over the title
+.reveal .slides section.divider[data-number]::before {
+  content: "[" attr(data-number) "]";
+  font-size: 1.1em;
+  margin-bottom: 0.4em;
+}
+.reveal section.divider h1,
+.reveal section.divider h2 { font-size: 2em; }

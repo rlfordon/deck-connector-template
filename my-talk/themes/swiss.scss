@@ -1,0 +1,107 @@
+/*-- scss:defaults --*/
+
+// Swiss / International Typographic Style. Strict grid, flush-left type, lots of
+// white, black plus one red. Emphasis by weight, not color; red is for markers,
+// numbers and the one thing that matters on a slide.
+// Load after base.scss (see QUARTO.md). AA: ink 18.9:1, muted 6.7:1, red 5.4:1 on white.
+@import url('https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;700;800&family=Inter:ital,wght@0,400;0,700;1,400&display=swap');
+
+$t-ink: #111111;
+$t-muted: #5c5c5c;
+$t-accent: #d0201b;
+$t-rule: #d4d4d4;
+$t-panel: #f3f3f3;
+$t-strong-color: #111111;
+$t-body-font: ("Inter", "Helvetica Neue", Helvetica, Arial, sans-serif);
+$t-head-font: ("Inter Tight", "Helvetica Neue", Helvetica, Arial, sans-serif);
+$t-head-weight: 700;
+$t-head-tracking: -0.025em;
+$t-h2-size: 1.5em;
+
+/*-- scss:rules --*/
+
+// Each heading hangs from a full-width black rule: the top line of the grid
+.reveal h2 {
+  border-top: 3px solid $t-ink;
+  padding-top: 0.35em;
+}
+.reveal ul { list-style: square; }
+
+// Quotation: large grotesk under a short red bar, no italics
+.reveal blockquote {
+  border-left: 0;
+  padding-left: 0;
+  font-family: $t-head-font;
+  font-weight: 500;
+  font-size: 1.12em;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+}
+.reveal blockquote::before {
+  content: "";
+  display: block;
+  width: 1.6em;
+  height: 6px;
+  background: $t-accent;
+  margin-bottom: 0.5em;
+}
+
+.reveal .figure-panel {
+  background: none;
+  border-top: 3px solid $t-ink;
+  padding: 0.5em 0 0 0;
+}
+.reveal .excerpt { border-left: 0; border-top: 3px solid $t-accent; }
+
+.reveal table thead th {
+  text-transform: uppercase;
+  font-size: 0.8em;
+  letter-spacing: 0.05em;
+}
+
+.reveal .stat-number {
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  font-size: 3.4em;
+}
+
+// Title slide: a red square, then the title set big and tight
+#title-slide .title {
+  font-size: 2.5em;
+  font-weight: 800;
+  letter-spacing: -0.035em;
+  line-height: 1.02;
+}
+#title-slide .title::before {
+  content: "";
+  display: block;
+  width: 0.42em;
+  height: 0.42em;
+  background: $t-accent;
+  margin-bottom: 0.45em;
+}
+#title-slide .subtitle { color: $t-ink; font-weight: 500; }
+#title-slide .quarto-title-authors {
+  border-top: 2px solid $t-ink;
+  padding-top: 0.5em;
+}
+
+// Dividers: a big red section number over the title
+.reveal section.divider h1,
+.reveal section.divider h2 {
+  font-size: 2.6em;
+  font-weight: 800;
+  letter-spacing: -0.035em;
+}
+.reveal .slides section.divider[data-number]::before {
+  font-weight: 800;
+  letter-spacing: -0.035em;
+  font-size: 4.2em;
+  margin-bottom: 0.05em;
+}
+
+.reveal .footer {
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  font-size: 0.36em;
+}

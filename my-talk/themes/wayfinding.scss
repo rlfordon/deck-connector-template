@@ -1,0 +1,149 @@
+/*-- scss:defaults --*/
+
+// Wayfinding / signage. After Vignelli's NYC subway manual and airport signs:
+// headings on black sign panels, signal-yellow stripe, numbered steps in
+// yellow discs, arrows as bullets. Built for step-by-step and workshop talks,
+// and for legibility from the back row. Overpass is based on Highway Gothic.
+// Yellow is a FILL color only (black on yellow 12.6:1); text stays black.
+// Load after base.scss. AA: ink 18.9:1, muted 7.5:1 on white.
+@import url('https://fonts.googleapis.com/css2?family=Overpass:ital,wght@0,400;0,600;0,700;0,800;0,900;1,400&display=swap');
+
+$wf-yellow: #ffcd00;
+$t-ink: #111111;
+$t-muted: #555555;
+$t-accent: #111111;
+$t-rule: #cfcfcf;
+$t-panel: #f2f2f2;
+$t-strong-color: #111111;
+$t-body-font: ("Overpass", "Helvetica Neue", Arial, sans-serif);
+$t-head-font: ("Overpass", "Helvetica Neue", Arial, sans-serif);
+$t-head-weight: 800;
+$t-head-tracking: -0.01em;
+$t-h2-size: 1.25em;
+
+/*-- scss:rules --*/
+
+// Signal stripe across the top of every slide
+.reveal .slides::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 12px;
+  background: $wf-yellow;
+  z-index: 0;
+}
+
+// Headings on a black sign panel
+.reveal h2 {
+  background: $t-ink;
+  color: #ffffff;
+  padding: 0.32em 0.6em 0.26em 0.6em;
+  margin-top: 0.3em;
+  border-radius: 4px;
+}
+.reveal section.dense h2 { padding: 0.25em 0.5em 0.2em; }
+
+// Bold gets a yellow marker band
+.reveal strong {
+  background: linear-gradient(transparent 55%, $wf-yellow 55%);
+  padding: 0 0.08em;
+}
+
+// Arrows for bullets, yellow discs for steps
+.reveal ul { list-style: none; padding-left: 1.3em; }
+.reveal ul > li { position: relative; }
+.reveal ul > li::before {
+  content: "\2192";
+  position: absolute;
+  left: -1.2em;
+  font-weight: 800;
+}
+.reveal ul ul li:before { content: "\2192"; color: $t-muted; }
+.reveal ol { list-style: none; counter-reset: wf-step; padding-left: 2em; }
+.reveal ol > li { position: relative; counter-increment: wf-step; margin-bottom: 0.55em; list-style: none; }
+.reveal ol > li::marker { content: none; }
+.reveal ol > li::before {
+  content: counter(wf-step);
+  position: absolute;
+  left: -1.9em;
+  top: -0.05em;
+  width: 1.45em;
+  height: 1.45em;
+  line-height: 1.55em;
+  border-radius: 50%;
+  background: $wf-yellow;
+  color: $t-ink;
+  font-weight: 900;
+  text-align: center;
+  font-size: 0.95em;
+}
+
+.reveal table thead th {
+  background: $t-ink;
+  color: #ffffff;
+  padding-left: 0.5em;
+  border-bottom: 4px solid $wf-yellow;
+}
+.reveal table td { padding-left: 0.5em; }
+
+.reveal .figure-panel { border-top: 8px solid $wf-yellow; border-radius: 0 0 4px 4px; }
+.reveal .excerpt { border-left: 8px solid $wf-yellow; border-radius: 0 4px 4px 0; }
+
+.reveal blockquote {
+  border-left: 0;
+  border-top: 8px solid $wf-yellow;
+  background: $t-panel;
+  padding: 0.6em 0.8em;
+  border-radius: 0 0 4px 4px;
+  font-weight: 600;
+}
+
+.reveal .stat-number { font-weight: 900; font-size: 3.3em; }
+.reveal .stat-number::after {
+  content: "";
+  display: block;
+  width: 1.2em;
+  height: 0.12em;
+  background: $wf-yellow;
+  margin-top: 0.05em;
+}
+
+// Title slide: the title on a black sign, yellow band beneath
+#title-slide .title {
+  background: $t-ink;
+  color: #ffffff;
+  padding: 0.35em 0.55em 0.3em;
+  border-radius: 6px;
+  font-weight: 900;
+  font-size: 2.1em;
+  border-bottom: 0.22em solid $wf-yellow;
+}
+#title-slide .subtitle { color: $t-ink; font-weight: 600; margin-top: 0.4em; }
+
+// Dividers: a yellow disc with the number, then the sign
+.reveal .slides section.divider[data-number]::before {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.9em;
+  height: 1.9em;
+  padding-top: 0.12em;
+  box-sizing: border-box;
+  border-radius: 50%;
+  background: $wf-yellow;
+  color: $t-ink;
+  font-weight: 900;
+  font-size: 1.5em;
+  margin-bottom: 0.35em;
+}
+.reveal section.divider h1,
+.reveal section.divider h2 {
+  display: inline-block;
+  background: $t-ink;
+  color: #ffffff;
+  padding: 0.3em 0.6em 0.22em;
+  border-radius: 6px;
+  font-weight: 900;
+}

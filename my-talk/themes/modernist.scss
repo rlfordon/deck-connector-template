@@ -1,0 +1,98 @@
+/*-- scss:defaults --*/
+
+// Modernist / graphics-standards. Systematic and geometric, after 1970s
+// space-program and transit manuals: a grotesk with character, one strong cobalt,
+// solid color bands, numbered sections. Good for tech, AI and workshop talks.
+// Load after base.scss. AA: ink 19.1:1, muted 6.4:1, cobalt 7.8:1 on white;
+// white on cobalt 7.8:1.
+@import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Red+Hat+Text:ital,wght@0,400;0,500;0,700;1,400&display=swap');
+
+$t-ink: #0d0f14;
+$t-muted: #5a5f6b;
+$t-accent: #1a3fd1;
+$t-rule: #d5d8de;
+$t-panel: #eef1f8;
+$t-zebra: #f5f7fb;
+$t-body-font: ("Red Hat Text", "Helvetica Neue", Arial, sans-serif);
+$t-head-font: ("Space Grotesk", "Helvetica Neue", Arial, sans-serif);
+$t-label-font: ("Space Grotesk", "Helvetica Neue", Arial, sans-serif);
+$t-head-weight: 700;
+$t-head-tracking: -0.02em;
+$t-h2-size: 1.45em;
+
+/*-- scss:rules --*/
+
+// Headings carry a thick cobalt bar on the left, like a sign panel
+.reveal h2 {
+  border-left: 0.2em solid $t-accent;
+  padding-left: 0.5em;
+}
+.reveal ol li::marker { font-family: $t-label-font; font-weight: 700; }
+
+.reveal table thead th {
+  background: $t-ink;
+  color: #ffffff;
+  font-family: $t-label-font;
+  font-weight: 500;
+  padding-left: 0.5em;
+  border-bottom: 0;
+}
+.reveal table td { padding-left: 0.5em; border-bottom: 0; }
+.reveal .slides table { border-bottom: 3px solid $t-ink; }
+
+.reveal .figure-panel { border-top: 6px solid $t-accent; }
+.reveal .excerpt { border-left: 6px solid $t-accent; }
+
+// Quotation: white on a solid cobalt panel
+.reveal blockquote {
+  border-left: 0;
+  background: $t-accent;
+  color: #ffffff;
+  padding: 0.6em 0.9em;
+  font-family: $t-head-font;
+  font-weight: 500;
+  line-height: 1.32;
+}
+.reveal blockquote strong,
+.reveal blockquote a { color: #ffffff; }
+
+.reveal .stat-number { font-size: 3.3em; letter-spacing: -0.04em; }
+
+// Title slide: a cobalt bar, then the title
+#title-slide .title { font-size: 2.4em; line-height: 1.04; letter-spacing: -0.03em; }
+#title-slide .title::before {
+  content: "";
+  display: block;
+  width: 2.2em;
+  height: 0.3em;
+  background: $t-accent;
+  margin-bottom: 0.55em;
+}
+#title-slide .subtitle { color: $t-accent; font-weight: 500; }
+#title-slide .quarto-title-author-name,
+#title-slide .date { font-family: $t-label-font; }
+
+// Dividers: a solid cobalt band, the section number on a black tab above it
+.reveal section.divider h1,
+.reveal section.divider h2 {
+  display: inline-block;
+  background: $t-accent;
+  color: #ffffff;
+  padding: 0.35em 0.6em 0.4em 0.6em;
+  font-size: 2.1em;
+}
+.reveal .slides section.divider[data-number]::before {
+  display: table;   // shrink-wraps like inline-block but keeps the band on its own line
+  background: $t-ink;
+  color: #ffffff;
+  font-size: 1.5em;
+  font-weight: 700;
+  padding: 0.2em 0.5em;
+  margin-bottom: 0;
+}
+
+.reveal .footer {
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  font-size: 0.36em;
+}

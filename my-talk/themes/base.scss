@@ -1,0 +1,296 @@
+/*-- scss:defaults --*/
+
+// Shared components for the theme library (see QUARTO.md at the top of the repo).
+// Always load it together with exactly one style file, after clean.scss:
+//   theme: [default, _extensions/grantmcdermott/clean/clean.scss, themes/base.scss, themes/swiss.scss]
+// The style file sets the $t-* tokens below. Every token is !default here, so the style file wins.
+//
+// clean.scss assigns $accent, $presentation-heading-font-weight and
+// $presentation-font-size-root without !default, so sizes and weights are set in
+// the rules below rather than through those Quarto variables.
+
+$t-bg: #ffffff !default;
+$t-ink: #1a1a1a !default;          // body text
+$t-muted: #5c5c5c !default;        // footers, captions, labels (keep >= 4.5:1 on $t-bg)
+$t-accent: #d0201b !default;       // the one accent color (keep >= 4.5:1 on $t-bg)
+$t-on-accent: #ffffff !default;    // text on an accent fill
+$t-rule: #d6d6d6 !default;         // hairlines and column dividers
+$t-panel: #f4f4f4 !default;        // figure and excerpt fills
+$t-zebra: transparent !default;    // alternate table rows
+$t-head-color: $t-ink !default;
+$t-strong-color: $t-accent !default;
+
+$t-body-font: ("Helvetica Neue", Arial, sans-serif) !default;
+$t-head-font: $t-body-font !default;
+$t-label-font: $t-body-font !default;   // footers, captions, stat labels, kickers
+$t-body-weight: 400 !default;
+$t-head-weight: 700 !default;
+$t-head-tracking: -0.01em !default;
+$t-h2-size: 1.4em !default;
+
+$font-family-sans-serif: $t-body-font;
+$presentation-heading-font: $t-head-font;
+$body-bg: $t-bg;
+$body-color: $t-ink;
+$link-color: $t-accent;
+$presentation-heading-color: $t-head-color;
+$selection-bg: $t-accent;
+
+/*-- scss:rules --*/
+
+:root {
+  --r-main-font-size: 30px;
+  --r-background-color: #{$t-bg};
+  --r-main-color: #{$t-ink};
+  --r-heading-color: #{$t-head-color};
+  --r-link-color: #{$t-accent};
+}
+.reveal-viewport { background: $t-bg; }
+
+.reveal {
+  font-family: $t-body-font;
+  font-size: 30px;
+  color: $t-ink;
+}
+// clean ships body text at 'lighter': too thin on a projector or a stream
+.reveal p,
+.reveal li,
+.reveal ul,
+.reveal ol,
+.reveal table td { font-weight: $t-body-weight; }
+.reveal p,
+.reveal li { line-height: 1.4; }
+
+.reveal h1,
+.reveal h2,
+.reveal h3,
+.reveal h4,
+#title-slide .title,
+#title-slide .subtitle {
+  font-family: $t-head-font;
+  font-weight: $t-head-weight;
+  color: $t-head-color;
+  letter-spacing: $t-head-tracking;
+  font-style: normal;
+}
+
+// Even, generous frame
+.reveal .slides section {
+  padding: 0.5em 0.8em 0.6em 0.8em;
+  box-sizing: border-box;
+}
+
+.reveal h2,
+#title-slide .title { text-wrap: balance; }   // no one-word orphans on two-line titles
+.reveal h2 {
+  font-size: $t-h2-size;
+  line-height: 1.15;
+  margin: 0 0 0.75em 0;
+}
+.reveal h3 {
+  font-size: 0.95em;
+  color: $t-accent;
+}
+.reveal h4,
+.reveal .alert { color: $t-accent; }
+
+.reveal strong { color: $t-strong-color; font-weight: 700; }
+.reveal a { color: $t-accent; }
+
+// Lists
+.reveal ul li,
+.reveal ol li { margin-bottom: 0.4em; }
+.reveal ul li::marker,
+.reveal ol li::marker { color: $t-accent; }
+.reveal ul ul li:before { color: $t-accent; }
+.reveal ul ul,
+.reveal ol ol { font-size: 0.85em; margin-top: 0.3em; }
+.reveal .slide-menu-button,
+.reveal .slide-menu-button a { color: $t-muted; }
+
+// Opt-in density for text-heavy slides: add {.dense} to the slide heading
+.reveal section.dense {
+  font-size: 0.82em;
+  line-height: 1.35;
+}
+.reveal section.dense ul li,
+.reveal section.dense ol li { margin-bottom: 0.15em; }
+.reveal section.dense h2 {
+  font-size: 1.2em;
+  margin-bottom: 0.4em;
+}
+
+// Tables: rules, not boxes
+.reveal table { font-size: 0.78em; margin: 0.4em 0; }
+.reveal .slides table { border-bottom: 2px solid $t-ink; }
+.reveal table th,
+.reveal table td {
+  padding: 0.3em 0.6em 0.3em 0;
+  border: 0;
+  border-bottom: 1px solid $t-rule;
+  vertical-align: top;
+}
+.reveal table thead th {
+  font-weight: 700;
+  color: $t-ink;
+  border-bottom: 2px solid $t-ink;
+}
+.reveal table th strong { color: inherit; }
+.reveal table tbody tr:nth-child(even) td { background: $t-zebra; }
+.reveal .slides table tr:last-child td { border-bottom: 0; }
+
+// Block quotation (reveal's default is a centered, shadowed box)
+.reveal blockquote {
+  width: auto;
+  margin: 0.8em 0;
+  padding: 0 0 0 0.8em;
+  background: none;
+  box-shadow: none;
+  border-left: 4px solid $t-accent;
+  font-style: normal;
+  color: $t-ink;
+}
+.reveal blockquote p { margin: 0.3em 0; }
+
+// Footer and slide number
+.reveal .footer {
+  font-family: $t-label-font;
+  color: $t-muted;
+  font-size: max(0.42em, 14px);
+}
+.reveal .slide-number,
+.slide-number,
+.reveal.has-logo .slide-number {
+  font-family: $t-label-font;
+  color: $t-muted !important;
+  background: transparent;
+}
+.reveal.has-dark-background .footer,
+.reveal.has-dark-background .slide-number,
+.reveal.has-dark-background .slide-menu-button a { color: rgba(255, 255, 255, 0.8) !important; }
+
+// Title slide
+#title-slide { text-align: left; }
+#title-slide .title {
+  font-size: 2em;
+  line-height: 1.1;
+  margin-bottom: 0.3em;
+}
+#title-slide .subtitle {
+  font-size: 1em;
+  font-weight: 400;
+  color: $t-muted;
+  margin-top: 0;
+}
+#title-slide .quarto-title-authors { margin-top: 1.2em; gap: 0 1.6em; }
+#title-slide .quarto-title-authors .quarto-title-author { width: auto; }
+#title-slide .quarto-title-author-name,
+#title-slide .author { color: $t-ink; font-weight: 600; }
+#title-slide .date,
+#title-slide .quarto-title-affiliation { color: $t-muted; font-style: normal; }
+
+// --- Layout helpers -----------------------------------------------------
+
+// Framed figure:  ::: {.figure-panel}  ![](images/foo.png){fig-alt="..."}  :::
+// Add .fit to cap a tall screenshot's height (.fit.short for a lower cap).
+.reveal .figure-panel {
+  background: $t-panel;
+  padding: 0.45em 0.55em 0.35em;
+}
+.reveal .figure-panel figure,
+.reveal .figure-panel .quarto-figure,
+.reveal .figure-panel p { margin: 0; }
+.reveal .figure-panel img {
+  width: 100%;
+  height: auto;
+  display: block;
+  margin: 0;
+}
+.reveal .figure-panel.fit img { width: auto; max-width: 100%; max-height: 390px; margin: 0 auto; }
+.reveal .figure-panel.fit.short img { max-height: 310px; }
+.reveal .figure-panel .figure-caption,
+.reveal .figure-panel figcaption {
+  font-family: $t-label-font;
+  font-size: max(0.48em, 18px);
+  color: $t-muted;
+  text-align: left;
+  margin-top: 0.5em;
+}
+
+// Big stat:  [79%]{.stat-number} [of legal professionals use AI]{.stat-label}
+.reveal .stat-number {
+  display: block;
+  font-family: $t-head-font;
+  font-weight: $t-head-weight;
+  font-size: 3em;
+  line-height: 1.05;
+  color: $t-accent;
+}
+.reveal .stat-label {
+  display: block;
+  font-family: $t-label-font;
+  font-size: max(0.72em, 18px);
+  color: $t-muted;
+  margin-top: 0.2em;
+}
+
+// Quoted passage or tool output:  ::: {.excerpt}  [Label]{.label}  text  :::
+.reveal .excerpt {
+  font-size: 0.74em;
+  line-height: 1.4;
+  background: $t-panel;
+  border-left: 4px solid $t-accent;
+  padding: 0.5em 0.8em;
+}
+.reveal .excerpt .label {
+  display: block;
+  font-family: $t-label-font;
+  font-size: max(0.7em, 18px);   // 18px floor: see README, "Type size"
+  color: $t-muted;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  margin-bottom: 0.2em;
+}
+.reveal .excerpt p { margin: 0.25em 0; }
+
+// Visible source line under a claim
+.reveal .srcline {
+  font-family: $t-label-font;
+  font-size: max(0.6em, 18px);
+  color: $t-muted;
+  margin-top: 0.5em;
+}
+.reveal .srcline a { color: $t-muted; }
+
+// Column gutters. reveal resets flex gap on div.columns, so gutters come from padding.
+.reveal .columns > .column {
+  box-sizing: border-box;
+  padding-left: 0.9em;
+  padding-right: 0.9em;
+}
+.reveal .columns > .column:first-child { padding-left: 0; }
+.reveal .columns > .column:last-child { padding-right: 0; }
+// Optional divider between columns:  :::: {.columns .vrule}
+.reveal .columns.vrule > .column + .column { border-left: 2px solid $t-rule; }
+
+// Section dividers: # Heading {.divider number="02"}  (no background color
+// needed; each style draws its own). The optional number is shown exactly as
+// written ("02", "2", "II"), via section::before, which each style restyles.
+// (CSS counters can't do this: reveal hides far-off slides, which skips them.)
+.reveal .slides section.divider[data-number]::before {
+  content: attr(data-number);
+  display: block;
+  color: $t-accent;
+  font-family: $t-head-font;
+  font-weight: $t-head-weight;
+  line-height: 1;
+  margin-bottom: 0.2em;
+}
+.reveal section.divider h1,
+.reveal section.divider h2 {
+  font-size: 2.2em;
+  line-height: 1.1;
+  border: 0;
+  margin: 0;
+}
+.reveal section.divider p { color: $t-muted; }

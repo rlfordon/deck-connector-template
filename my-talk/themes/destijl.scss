@@ -1,0 +1,109 @@
+/*-- scss:defaults --*/
+
+// De Stijl / Bauhaus. Mondrian's black grid lines and primary colors, set in a
+// Futura-like geometric sans. Each section (each H1 divider and the slides
+// under it) takes the next primary: red, blue, yellow, then repeats, so the
+// audience can tell where they are in a long workshop.
+// Yellow is a fill only; in yellow sections text accents fall back to black.
+// Load after base.scss. AA: ink 18.9:1, red 5.4:1, blue 7.3:1 on white;
+// black on yellow 13.4:1.
+@import url('https://fonts.googleapis.com/css2?family=Jost:ital,wght@0,400;0,500;0,700;0,800;1,400&display=swap');
+
+$ds-red: #d40920;
+$ds-blue: #1356a2;
+$ds-yellow: #f7d842;
+$t-ink: #111111;
+$t-muted: #555555;
+$t-accent: $ds-red;
+$t-rule: #111111;
+$t-panel: #f3f3f3;
+$t-body-font: ("Jost", "Futura", "Century Gothic", "Helvetica Neue", Arial, sans-serif);
+$t-head-font: ("Jost", "Futura", "Century Gothic", "Helvetica Neue", Arial, sans-serif);
+$t-head-weight: 700;
+$t-head-tracking: -0.01em;
+$t-h2-size: 1.45em;
+
+/*-- scss:rules --*/
+
+// Section colors. --sec fills shapes; --sec-text colors text (yellow can't).
+.reveal .slides > section { --sec: #{$ds-red}; --sec-text: #{$ds-red}; }
+.reveal .slides > section.stack:nth-of-type(3n) { --sec: #{$ds-blue}; --sec-text: #{$ds-blue}; }
+.reveal .slides > section.stack:nth-of-type(3n+1) { --sec: #{$ds-yellow}; --sec-text: #{$t-ink}; }
+
+.reveal strong { color: var(--sec-text); }
+.reveal ul li::marker,
+.reveal ol li::marker { color: var(--sec-text); }
+.reveal ul ul li:before { color: var(--sec-text); }
+.reveal .stat-number { color: var(--sec-text); }
+.reveal ul { list-style: square; }
+
+// Heading: a primary square, then the text, over a heavy black line
+.reveal h2 {
+  border-bottom: 6px solid $t-ink;
+  padding-bottom: 0.25em;
+}
+.reveal h2::before {
+  content: "";
+  display: inline-block;
+  width: 0.6em;
+  height: 0.6em;
+  background: var(--sec);
+  margin-right: 0.4em;
+  vertical-align: 0.02em;
+}
+.reveal section.divider h1::before,
+.reveal section.divider h2::before { display: none; }
+
+// Tables drawn as a Mondrian grid
+.reveal .slides table { border: 4px solid $t-ink; }
+.reveal table th,
+.reveal table td { border: 2px solid $t-ink; padding: 0.3em 0.55em; }
+.reveal table thead th { background: var(--sec); color: #ffffff; border-bottom: 4px solid $t-ink; }
+.reveal .slides > section.stack:nth-of-type(3n+1) table thead th { color: $t-ink; }
+.reveal .slides table tr:last-child td { border-bottom: 2px solid $t-ink; }
+
+.reveal .figure-panel { background: none; border: 4px solid $t-ink; padding: 0.4em; }
+.reveal .excerpt { background: none; border: 4px solid $t-ink; border-left: 0.6em solid var(--sec); }
+.reveal blockquote {
+  border: 4px solid $t-ink;
+  border-left: 0.6em solid var(--sec);
+  padding: 0.5em 0.8em;
+}
+
+// Mondrian composition beside the title and on every divider
+#title-slide .title { font-size: 2.3em; font-weight: 800; max-width: 66%; }
+#title-slide .subtitle,
+#title-slide .quarto-title-authors { max-width: 66%; }
+#title-slide::after,
+.reveal .slides section.divider::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  top: 50%;
+  width: 300px;
+  height: 420px;
+  transform: translateY(-50%);
+  border: 8px solid $t-ink;
+  box-sizing: border-box;
+  background:
+    linear-gradient(90deg, transparent 58%, #{$t-ink} 58%, #{$t-ink} calc(58% + 8px), transparent calc(58% + 8px)),
+    linear-gradient(180deg,
+      #{$ds-red} 0 46%, #{$t-ink} 46% calc(46% + 8px),
+      #ffffff calc(46% + 8px) 78%, #{$t-ink} 78% calc(78% + 8px),
+      #{$ds-yellow} calc(78% + 8px) 100%);
+}
+.reveal .slides section.divider::after {
+  background:
+    linear-gradient(90deg, transparent 34%, #{$t-ink} 34%, #{$t-ink} calc(34% + 8px), transparent calc(34% + 8px)),
+    linear-gradient(180deg,
+      #ffffff 0 30%, #{$t-ink} 30% calc(30% + 8px),
+      var(--sec) calc(30% + 8px) 100%);
+}
+
+.reveal .slides section.divider[data-number]::before {
+  color: var(--sec-text);
+  font-size: 4em;
+  font-weight: 800;
+}
+.reveal section.divider h1,
+.reveal section.divider h2 { font-size: 2.5em; font-weight: 800; max-width: 64%; }
