@@ -15,7 +15,7 @@ Keep a notes file open as you go. You'll collect four things along the way: a **
 
 ## Part 1. Make your deck repo (5 minutes)
 
-1. Go to **https://github.com/rlfordon/deck-connector-public** and click the green **Use this template** button, then **Create a new repository**.
+1. Go to **https://github.com/rlfordon/deck-connector-template** and click the green **Use this template** button, then **Create a new repository**.
 2. Give it a name (for example `talks`) and choose **Private**. Click **Create repository**.
 3. You now have your own copy. Your deck is in the folder `my-talk` (you can keep that name), and the connector's code is in `_connector`.
 
