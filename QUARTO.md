@@ -29,7 +29,7 @@ What I'll say on this slide (only I see this, in speaker view).
 
 Quarto can also do two-column layouts, points that appear one at a time, code, tables, and more. Ask Claude for what you want ("put the photo on the left and the quote on the right", "make these bullets appear one at a time"). For the full list, see the Quarto guide to [reveal.js presentations](https://quarto.org/docs/presentations/revealjs/).
 
-**Presenting:** open the deck link Claude gives you and press **F** for full screen. **S** opens speaker view, **O** shows an overview of all the slides, and **E** switches to a printable layout (print to PDF from your browser).
+**Presenting:** open the deck link Claude gives you and press **F** for full screen, or **S** for speaker view. For more, including rehearsing, Zoom and sharing a PDF afterwards, see [PRESENTING.md](PRESENTING.md).
 
 ## Changing the look
 

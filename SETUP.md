@@ -106,7 +106,9 @@ Claude should greet you by name and list the sections and who owns each. You're 
 - "Suggest a change to Sam's section." (Claude can't edit someone else's section, but it can leave them a suggestion.)
 - "Give me the link to the whole deck."
 
-**Changing how the deck looks:** the deck starts in the Swiss theme, and four more come with it. See [QUARTO.md](QUARTO.md) for pictures of each, plus presenting tips.
+**Changing how the deck looks:** the deck starts in the Swiss theme, and four more come with it. See [QUARTO.md](QUARTO.md) for pictures of each.
+
+**Giving the talk and sharing it afterwards:** see [PRESENTING.md](PRESENTING.md).
 
 ## If something goes wrong
 
