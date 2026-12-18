@@ -105,6 +105,8 @@ Claude should greet you by name and list the sections and who owns each. You're 
 - "Suggest a change to Sam's section." (Claude can't edit someone else's section, but it can leave them a suggestion.)
 - "Give me the link to the whole deck."
 
+**Changing how the deck looks:** see [QUARTO.md](QUARTO.md) for themes, presenting tips, and what the slide files look like.
+
 ## If something goes wrong
 
 - **Claude says "Not found" or can't connect.** Check the connector link: no extra spaces, the right string, and `/my-talk` at the end. Check that `USERS` is pasted exactly, with straight quotes `"` rather than curly ones.

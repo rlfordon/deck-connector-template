@@ -7,6 +7,7 @@ Write a slide deck with a co-presenter, each of you working from your own Claude
 What's in here:
 
 - `my-talk/`: your deck. `deck.json` lists the presenters and who owns each section. `HOUSE-RULES.md` is what every presenter's Claude follows. `sections/` holds the slides.
+- [QUARTO.md](QUARTO.md): what the slide files look like, how to present, and how to change the deck's look (themes).
 - `_connector/`: the connector itself (`worker.js`), which you paste into Cloudflare during setup. Its [README](_connector/README.md) explains how it works.
 - `.github/` and `scripts/`: take a picture of every slide after each change.
 
