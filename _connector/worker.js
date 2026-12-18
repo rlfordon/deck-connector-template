@@ -60,6 +60,18 @@ const TALKS_INSTRUCTIONS =
 
 const OUTLINE_FILE = "outline.md";
 
+// Where a talk keeps its outline: "outline" in deck.json (such as notes/outline.md),
+// else outline.md. Any presenter may save it, so it must be a Markdown file that
+// isn't the house rules or a suggestion.
+function outlinePath(deck) {
+  const want = typeof deck.outline === "string" && deck.outline.trim() ? deck.outline.trim() : OUTLINE_FILE;
+  const name = want.split("/").pop().toLowerCase();
+  if (!want.toLowerCase().endsWith(".md") || name === "house-rules.md" || /^suggestions\//i.test(want)) {
+    throw new ToolError(`The outline setting in deck.json (${want}) must name a Markdown file that isn't HOUSE-RULES.md or a suggestion.`);
+  }
+  return want;
+}
+
 // ---------------------------------------------------------------- helpers
 
 class ToolError extends Error {}
@@ -746,7 +758,7 @@ const TOOLS = [
         "",
         "Sections, in deck order:",
         deck.sections.length ? sectionTable(deck, user) : "(none yet: this talk starts from its outline; use read_outline)",
-        ...((await getFile(env, OUTLINE_FILE)) ? ["", "This talk has an outline: read_outline shows the plan the presenters agreed on."] : []),
+        ...((await getFile(env, outlinePath(deck))) ? ["", "This talk has an outline: read_outline shows the plan the presenters agreed on."] : []),
         "",
         await previewStatus(env, manifest),
         `Link to view the whole deck (give it to the presenter when they want to see it): ${await deckLink(env, user, ctx)}`,
@@ -1226,11 +1238,12 @@ TOOLS.push(
     name: "read_outline",
     title: "Read the outline",
     description:
-      "Returns the talk's outline (outline.md) and its version. The outline is the plan the presenters agree on: audience, running order, who does what. Once slides exist the deck moves on from it; don't rewrite one to match the other unless asked.",
+      "Returns the talk's outline and its version. The outline is the plan the presenters agree on: audience, running order, who does what. Once slides exist the deck moves on from it; don't rewrite one to match the other unless asked.",
     inputSchema: { type: "object", properties: {}, additionalProperties: false },
     annotations: { readOnlyHint: true },
     async run(env) {
-      const file = await getFile(env, OUTLINE_FILE);
+      const { deck } = await loadDeck(env);
+      const file = await getFile(env, outlinePath(deck));
       if (!file) return "This talk has no outline yet. Use save_outline (without a version) to start one.";
       return [`Version: ${file.sha}`, "", "----- outline -----", file.text].join("\n");
     },
@@ -1254,7 +1267,8 @@ TOOLS.push(
     async run(env, user, args) {
       const { deck } = await loadDeck(env);
       if (!String(args.content).trim()) throw new ToolError("Refusing to save an empty outline.");
-      const current = await getFile(env, OUTLINE_FILE);
+      const path = outlinePath(deck);
+      const current = await getFile(env, path);
       if (current && current.sha !== args.version) {
         throw new ToolError(
           args.version
@@ -1262,7 +1276,7 @@ TOOLS.push(
             : "This talk already has an outline. Call read_outline, edit that version, and save with its version."
         );
       }
-      const result = await putFile(env, user, deck, OUTLINE_FILE, args.content, `Outline: ${args.summary}`, current && current.sha);
+      const result = await putFile(env, user, deck, path, args.content, `Outline: ${args.summary}`, current && current.sha);
       return `Saved the outline. New version: ${result.content.sha}.`;
     },
   }
@@ -1374,13 +1388,15 @@ const TALK_TOOLS = [
       } else if (args.start !== "outline") {
         throw new ToolError('start must be "outline" or "deck".');
       }
+      const outlineAt = baseDeck.outline ? outlinePath(baseDeck) : OUTLINE_FILE;
       if (args.start === "outline") {
-        files.push({ path: OUTLINE_FILE, text: String(args.outline || "").trim() ? args.outline : outlineSkeleton(args.title, people) });
+        files.push({ path: outlineAt, text: String(args.outline || "").trim() ? args.outline : outlineSkeleton(args.title, people) });
       }
 
       // The new deck.json and index.qmd, keeping the base talk's look.
       const deck = { title: String(args.title), format: baseDeck.format || "quarto", entry: "index.qmd", people, sections };
       if (baseDeck.theme) deck.theme = baseDeck.theme;
+      if (baseDeck.outline) deck.outline = outlineAt;
       const names = Object.values(people).map((p) => p.name);
       const footer = `${names.join(" & ")} · ${args.title}`;
       const baseEntry = await getFile(baseEnv, entryPath(baseDeck));

@@ -742,6 +742,23 @@ repo.branches.main.set(`${A}/deck.json`, enc(JSON.stringify(ADECK)));
   check("given content is used, and a placeholder otherwise", main(`${DRAFT}/sections/01-why-it-matters.qmd`) === "## Why\n" && main(`${DRAFT}/sections/02-how-when.qmd`).includes("Placeholder: Bob"));
   check("a deck-first index.qmd includes every section", ["01-why-it-matters", "02-how-when", "03-q-and-a"].every((n) => main(`${DRAFT}/index.qmd`).includes(`include sections/${n}.qmd`)), main(`${DRAFT}/index.qmd`));
   check("a deck-first talk has no outline", !repo.branches.main.has(`${DRAFT}/outline.md`));
+
+  // A talk can keep its outline elsewhere (deck.json "outline"), and new talks inherit that.
+  repo.branches.main.set(`${A}/deck.json`, enc(JSON.stringify({ ...ADECK, outline: "notes/outline.md" })));
+  repo.branches.main.set(`${A}/notes/outline.md`, enc("# FALL PLAN"));
+  check("read_outline follows deck.json's outline setting", (await call("secret-o", "read_outline", { talk: A })).text.includes("FALL PLAN"));
+  const nn = await call("secret-o", "new_talk", { name: "2028-01-notes-outline", title: "N", start: "outline", based_on: A, people: [] });
+  check("a new talk inherits where the outline lives", !nn.isError && repo.branches.main.has("2028-01-notes-outline/notes/outline.md") && JSON.parse(main("2028-01-notes-outline/deck.json")).outline === "notes/outline.md", nn.text);
+  check("but not the base talk's notes", !main("2028-01-notes-outline/notes/outline.md").includes("FALL PLAN"));
+  const beforeSolo = main(`${A}/sections/01-solo.qmd`);
+  const beforeRules = main(`${A}/HOUSE-RULES.md`);
+  for (const bad of ["deck.json", "sections/01-solo.qmd", "HOUSE-RULES.md", "suggestions/x.md", "../_Meta/catalog.md"]) {
+    repo.branches.main.set(`${A}/deck.json`, enc(JSON.stringify({ ...ADECK, outline: bad })));
+    const r = await call("secret-o", "save_outline", { talk: A, content: "OVERWRITE", summary: "s" });
+    check(`an outline setting of ${bad} can't be used to overwrite files`, r.isError, r.text);
+  }
+  check("those files are untouched", main(`${A}/sections/01-solo.qmd`) === beforeSolo && main(`${A}/HOUSE-RULES.md`) === beforeRules && main("_Meta/catalog.md") === "META SECRET" && ![...repo.branches.main.values()].some((v) => dec(v) === "OVERWRITE"));
+  repo.branches.main.set(`${A}/deck.json`, enc(JSON.stringify(ADECK)));
   check("a base talk without a format block still gets a working header", main(`${DRAFT}/index.qmd`).includes("revealjs:"), main(`${DRAFT}/index.qmd`));
 }
 env.USERS = savedUsers;

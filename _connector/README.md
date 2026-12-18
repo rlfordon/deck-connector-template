@@ -49,6 +49,7 @@ Each deck, whether it is the repo root or a deck folder, has:
 
 - `deck.json`: title, `format` (`quarto` or `html`), people, and the ordered list of sections with an `owner` each (a person key, or `shared`).
 - `HOUSE-RULES.md`: instructions every Claude reads first.
+- Optionally an outline: `outline.md`, or the Markdown file named by `outline` in `deck.json` (such as `notes/outline.md`). Any presenter on the talk can edit it with `save_outline`, so it can't be the house rules or a suggestion.
 - `sections/`: one file per section.
 - Optionally a theme: `theme` in `deck.json` names the current one (the template uses `themes/swiss.scss`, with `themes/base.scss` shared by all of them). Without it, `save_theme` creates `theme.scss`.
 - For Quarto decks, `index.qmd` with one `{{< include sections/... >}}` line per section and nothing else between them. Paths in `deck.json` and `index.qmd` are relative to the deck, so a deck folder can be moved into a bigger repo unchanged.
