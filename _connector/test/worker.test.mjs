@@ -672,8 +672,10 @@ repo.branches.main.set(`${A}/deck.json`, enc(JSON.stringify(ADECK)));
 
   // ---- new_talk ----
   const NEW = "2027-10-new-cle";
-  const notOrg = await call("secret-jv", "new_talk", { name: NEW, title: "X", start: "outline", people: [] });
-  check("only the organizer can start a talk", notOrg.isError && notOrg.text.includes("Only the organizer"), notOrg.text);
+  const notOrg = await (await rpc("secret-jv", "tools/call", { name: "new_talk", arguments: { name: NEW, title: "X", start: "outline", people: [] } })).json();
+  check("only the organizer can start a talk (a co-presenter isn't offered it)", notOrg.error && /Unknown tool/.test(notOrg.error.message), JSON.stringify(notOrg));
+  const coList = (await (await rpc("secret-jv", "tools/list")).json()).result.tools.map((t) => t.name);
+  check("a co-presenter's one link doesn't list new_talk", !coList.includes("new_talk") && coList.includes("list_talks"), JSON.stringify(coList));
   const noBase = await call("secret-o", "new_talk", { name: NEW, title: "X", start: "outline", people: [] });
   check("with several talks, new_talk asks which to copy the look from", noBase.isError && noBase.text.includes("based_on"), noBase.text);
   for (const n of ["_private", "../x", "a/b", "has space", ""]) {

@@ -1297,6 +1297,7 @@ const TALK_TOOLS = [
   {
     name: "new_talk",
     title: "Start a new talk",
+    organizerOnly: true,
     description:
       "Creates a new talk: a deck folder with the same look, themes and house rules as an existing talk. " +
       "Start from an outline (start: outline) to plan first, or from a draft deck (start: deck) with a list of sections and owners. " +
@@ -1509,7 +1510,7 @@ async function handleRpc(msg, env, user, ctx) {
     case "tools/list":
       return rpcResult(msg.id, {
         tools: [
-          ...(ctx.talks ? TALK_TOOLS : []),
+          ...(ctx.talks ? TALK_TOOLS.filter((t) => !t.organizerOnly || isOrganizer(ctx.entry)) : []),
           ...TOOLS.map((t) => ({ ...t, inputSchema: ctx.talks ? talkSchema(t) : t.inputSchema })),
         ].map(({ name, title, description, inputSchema, annotations }) => ({
           name,
@@ -1521,7 +1522,7 @@ async function handleRpc(msg, env, user, ctx) {
       });
     case "tools/call": {
       const params = msg.params || {};
-      const talkTool = ctx.talks ? TALK_TOOLS.find((t) => t.name === params.name) : null;
+      const talkTool = ctx.talks ? TALK_TOOLS.find((t) => t.name === params.name && (!t.organizerOnly || isOrganizer(ctx.entry))) : null;
       const tool = talkTool || TOOLS.find((t) => t.name === params.name);
       if (!tool) return rpcError(msg.id, -32602, `Unknown tool: ${params.name}`);
       try {
