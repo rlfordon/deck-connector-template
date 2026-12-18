@@ -1,0 +1,16 @@
+# Handout settings, shared by every talk. scripts/render-handout.sh fills in @HANDOUT@
+# (this folder) and @DECKCSS@ (the deck's own handout.css, if it has one), then passes the
+# result to `quarto render <deck>.qmd --to html --metadata-file ...`.
+toc: true
+toc-depth: 2
+toc-expand: true
+toc-title: "Slides"
+format-links: false
+embed-resources: true
+lang: en
+css:
+  - "@HANDOUT@/handout.css"
+@DECKCSS@
+include-after-body: "@HANDOUT@/pdf-button.html"
+filters:
+  - "@HANDOUT@/strip-notes.lua"

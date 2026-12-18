@@ -1,0 +1,129 @@
+/* Handout (scrolling page + PDF) for any deck: shared by every talk via scripts/render-handout.sh.
+   Theme-neutral: a deck sets its colors
+   and fonts by overriding the variables below in its own handout.css (loaded after this file),
+   and restates there any slide styles it defines under .reveal in its .qmd header or theme. */
+:root {
+  --h-accent: #1f4e8c;        /* headings, links, buttons, TOC marker */
+  --h-accent-dark: #163a69;   /* hover */
+  --h-accent-tint: #eef2f8;   /* excerpt background, secondary-button hover */
+  --h-rule: var(--h-accent);  /* line under each slide heading */
+  --h-divider-bg: var(--h-accent);
+  --h-muted: #5f6368;
+  --h-border: #d5d8de;
+  --h-body-font: "Segoe UI", system-ui, -apple-system, sans-serif;
+  --h-head-font: var(--h-body-font);
+}
+
+body { font-family: var(--h-body-font); line-height: 1.5; }
+h1, h2, h3 { font-family: var(--h-head-font); }
+h2 { color: var(--h-accent); border-bottom: 3px solid var(--h-rule); padding-bottom: .2em; margin-top: 2em; }
+h1.divider, h2.divider { background: var(--h-divider-bg); color: #fff; padding: .4em .6em; border: 0; margin-top: 2.5em; }
+section.divider { background: none; color: inherit; }
+.figure-panel img { max-width: 100%; }
+/* Links in the body: always underlined so color isn't the only cue. Scoped to main so the TOC keeps its own style. */
+main a:not(.anchorjs-link), main a:visited:not(.anchorjs-link) { color: var(--h-accent); text-decoration: underline; text-underline-offset: 2px; }
+main a:not(.anchorjs-link):hover { color: var(--h-accent-dark); text-decoration-thickness: 2px; }
+
+/* ---- Slide classes from the shared themes (themes/base.scss), restated
+   for the scrolling page: the slides style these under .reveal, which the handout doesn't load ---- */
+.columns { display: flex; gap: 1.5em; align-items: stretch; }
+.columns > .column { min-width: 0; }
+.columns > .column > .excerpt:only-child { height: calc(100% - 1em); box-sizing: border-box; }
+.stat-number { display: block; font-family: var(--h-head-font); font-size: 2.2em; line-height: 1.1; color: var(--h-accent); font-weight: 700; }
+.stat-label { display: block; color: var(--h-muted); }
+.excerpt { border: 1px solid var(--h-border); border-left: 5px solid var(--h-accent); border-radius: 0 6px 6px 0; padding: .6em .9em; background: var(--h-accent-tint); margin: .5em 0; }
+.excerpt .label { display: block; font-size: .78em; color: var(--h-muted); text-transform: uppercase; letter-spacing: .04em; margin-bottom: .35em; }
+.excerpt p { margin: .25em 0; }
+.pullquote { font-family: var(--h-head-font); font-size: 1.15em; line-height: 1.4; border-left: 5px solid var(--h-accent); padding-left: .8em; margin: 1em 0; }
+.pullquote .cite { display: block; font-family: var(--h-body-font); font-size: .75em; color: var(--h-muted); margin-top: .4em; }
+.srcline { font-size: .85em; color: var(--h-muted); margin-top: .6em; }
+.srcline a { color: var(--h-muted) !important; }
+.poll { display: inline-block; font-size: .75em; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; color: #fff; background: var(--h-accent); border-radius: 4px; padding: .1em .55em; }
+.big { font-size: 1.25em; font-weight: 600; }
+
+/* Sidebar TOC: the "you are here" marker and hover in the accent instead of Bootstrap blue. */
+#TOC.toc-active ul li a.nav-link.active, nav#TOC ul li a.nav-link.active { color: var(--h-accent) !important; border-left: 2px solid var(--h-accent) !important; }
+#TOC a:hover { color: var(--h-accent) !important; }
+.anchorjs-link { color: var(--h-accent) !important; }
+
+/* ---- "Download as PDF" / "Download as HTML" buttons (injected by pdf-button.html) ---- */
+.pdf-download { margin-top: 1em; }
+.pdf-download-btn {
+  display: inline-flex; align-items: center; gap: .45em;
+  font: inherit; font-size: .95em; font-weight: 600;
+  color: #fff; background: var(--h-accent); border: 0; border-radius: 6px;
+  padding: .45em 1em; cursor: pointer;
+}
+.pdf-download-row { display: flex; flex-wrap: wrap; gap: .6em; }
+.pdf-download-btn:hover, .pdf-download-btn:focus-visible { background: var(--h-accent-dark); outline-offset: 2px; }
+.pdf-download-btn.secondary { color: var(--h-accent); background: #fff; border: 2px solid var(--h-accent); padding: calc(.45em - 2px) calc(1em - 2px); }
+.pdf-download-btn.secondary:hover, .pdf-download-btn.secondary:focus-visible { background: var(--h-accent-tint); }
+.pdf-download-hint { display: block; font-size: .85em; color: #555; margin-top: .4em; }
+.pdf-download-toc { margin-top: .75em; padding-top: .75em; border-top: 1px solid #ddd; font-size: .9em; }
+.pdf-download-toc a { color: var(--h-accent); font-weight: 600; text-decoration: none; line-height: 1.7; }
+.pdf-download-toc a:hover { text-decoration: underline; }
+
+/* ---- Print / "Save as PDF": widescreen (16:9) landscape pages, one slide per page ----
+   @page size is honored by Chrome/Edge (dialog and headless) and by Firefox; Safari ignores
+   it and uses the paper the dialog is set to, so its users should pick Landscape there. */
+@media print {
+  @page {
+    size: 13.333in 7.5in; margin: 0.45in 0.65in;
+    /* page numbers (Chrome/Edge, incl. the headless PDF in render-handout.sh) */
+    @bottom-right { content: counter(page) " / " counter(pages); font: 9pt/1 system-ui, -apple-system, "Segoe UI", sans-serif; color: #6b6b78; }
+  }
+  html, body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body { font-size: 13.5pt; line-height: 1.35; color: #000; background: #fff; }
+
+  /* chrome we don't want on paper */
+  #quarto-margin-sidebar, #quarto-sidebar, nav#TOC, #quarto-header, #quarto-back-to-top,
+  .pdf-download, .anchorjs-link, script, style, template { display: none !important; }
+
+  /* Quarto lays the article out on a CSS grid with a sidebar column; go single-column. */
+  #quarto-content, #quarto-content > main { display: block !important; }
+  main.content, #quarto-document-content { grid-column: unset !important; max-width: 100% !important; width: 100% !important; }
+  .column-page, .column-page-inset, .column-screen, .column-screen-inset, .column-body-outset { width: 100% !important; margin: 0 !important; grid-column: unset !important; }
+
+  /* one slide per page; a divider shares its page with the first slide of its act */
+  section.level1, section.level2 { break-before: page; page-break-before: always; }
+  #title-block-header + section, section.level1 > section.level2:first-of-type { break-before: auto; page-break-before: auto; }
+  h1, h2, h3 { break-after: avoid; page-break-after: avoid; }
+  h2 { margin-top: 0; font-size: 1.9em; padding-bottom: .15em; }
+  h1.divider { margin: 0 0 .6em; font-size: 1.6em; padding: .3em .6em; }
+  figure, .figure, img, table, pre, blockquote, .excerpt, .prompt, .callout, .stat { break-inside: avoid; page-break-inside: avoid; }
+  table { font-size: .92em; }
+  section.dense table { font-size: .74em; line-height: 1.2; }
+  section.dense table td, section.dense table th { padding: .2em .4em; }
+  #title-block-header { margin-bottom: 1em; }
+  #title-block-header h1.title { font-size: 2.1em; margin-bottom: 0; }
+
+  /* keep pictures on the page (only without JavaScript; with it, print fit below sizes them).
+     3.9in, not 5.4in: with a two-line headline, a quote and a source line, 5.4in pushed
+     slides onto a second page. */
+  html:not(.print-fit) img { max-width: 100% !important; max-height: 3.9in !important; width: auto !important; height: auto !important; object-fit: contain; }
+
+  /* links stay visible in the PDF (they remain clickable there) */
+  a { color: var(--h-accent); text-decoration: underline; }
+  pre, code { white-space: pre-wrap; word-wrap: break-word; }
+  .columns { display: flex; gap: 2em; }
+}
+
+/* Print fit (pdf-button.html adds html.print-fit on beforeprint and removes it after).
+   These rules apply on screen AND in print, so the script measures each slide at print
+   geometry: content box 12.033in x 6.6in (the @page above minus its margins). Keep them in
+   step with the @media print block. */
+html.print-fit #quarto-margin-sidebar, html.print-fit #quarto-sidebar, html.print-fit nav#TOC,
+html.print-fit #quarto-header, html.print-fit #quarto-back-to-top, html.print-fit .pdf-download,
+html.print-fit .anchorjs-link { display: none !important; }
+html.print-fit body { margin: 0 !important; padding: 0 !important; font-size: 13.5pt; line-height: 1.35; }
+html.print-fit #quarto-content, html.print-fit #quarto-content > main { display: block !important; margin: 0 !important; padding: 0 !important; }
+html.print-fit main.content, html.print-fit #quarto-document-content {
+  width: 12.033in !important; max-width: 12.033in !important; margin: 0 !important; padding: 0 !important; grid-column: unset !important;
+}
+html.print-fit h2 { margin-top: 0; font-size: 1.9em; padding-bottom: .15em; }
+html.print-fit .columns { display: flex; gap: 2em; }
+html.print-fit img { max-width: 100% !important; max-height: 5.4in; width: auto !important; height: auto !important; object-fit: contain; }
+/* title on its own page, set large; every slide starts a page */
+html.print-fit #title-block-header { font-size: 20pt; padding-top: 1.6in; margin: 0 !important; }
+html.print-fit #title-block-header h1.title { font-size: 2.3em; }
+html.print-fit main section.level2 { break-before: page !important; page-break-before: always !important; }

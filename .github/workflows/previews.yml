@@ -119,7 +119,19 @@ jobs:
               if [ -f index.qmd ]; then quarto render index.qmd -M embed-resources:true; fi
               node "$2/make-previews.mjs" index.html "$3"
               if [ -f index.qmd ]; then cp index.html "$3/deck.html"; fi
-            ' build "$d" "$s" "$OUT/$d"; then
+              # The attendee handout (speaker notes and backup slides removed):
+              # a scrolling page and a PDF. A failed handout never blocks the
+              # slide pictures.
+              if [ -f index.qmd ] && [ -f "$4/render-handout.sh" ]; then
+                n=$(basename "$PWD")
+                if sh "$4/render-handout.sh" index.qmd; then
+                  cp "out/handout/$n.html" "$3/handout.html"
+                  if [ -f "out/handout/$n.pdf" ]; then cp "out/handout/$n.pdf" "$3/handout.pdf"; fi
+                else
+                  echo "::warning::Could not build the handout for $1"
+                fi
+              fi
+            ' build "$d" "$s" "$OUT/$d" "$GITHUB_WORKSPACE/scripts"; then
               # commit: the last change to the folder, which the connector
               # compares with to say whether the pictures are current.
               # source: the last change that affects the slides (see above).

@@ -28,7 +28,8 @@
 // code-execution environment (PUT /upload/<token>).
 //
 // GET /deck/<token> shows the latest rendered deck (<deck folder>/deck.html on
-// the previews branch). Claude hands presenters that link; it is signed,
+// the previews branch), and /deck/<token>/handout.html and /handout.pdf the
+// attendee handout. Claude hands presenters that link; it is signed,
 // read-only, names its deck, and is separate from their connector secret.
 
 const SERVER = { name: "deck-connector", version: "0.4.0" };
@@ -502,7 +503,14 @@ async function firstSlideOf(env, sectionFile) {
   return hit && Number.isInteger(hit.h) ? { h: hit.h, v: hit.v } : null;
 }
 
-async function handleDeck(request, env, token) {
+// The handout (notes and backup slides removed) that the previews job builds
+// next to deck.html. Served under the same view-only token as the deck.
+const HANDOUT_FILES = {
+  "handout.html": "text/html; charset=utf-8",
+  "handout.pdf": "application/pdf",
+};
+
+async function handleDeck(request, env, token, file) {
   const page = (title, msg, status) =>
     new Response(
       `<!doctype html><meta charset="utf-8"><title>${title}</title><body style="font:18px system-ui;margin:3em;max-width:36em"><h1>${title}</h1><p>${msg}</p>`,
@@ -511,13 +519,18 @@ async function handleDeck(request, env, token) {
   if (request.method !== "GET" && request.method !== "HEAD") return new Response("Method not allowed\n", { status: 405, headers: { Allow: "GET" } });
   const claim = await checkToken(env, safeDecode(token), "view");
   if (typeof claim === "string") return page("Link not valid", `${claim} Ask Claude for the deck link again.`, 403);
-  const res = await getRaw({ ...env, DECK_DIR: claim.d }, "deck.html", PREVIEW_BRANCH);
+  const name = file && HANDOUT_FILES[file] ? file : "deck.html";
+  const res = await getRaw({ ...env, DECK_DIR: claim.d }, name, PREVIEW_BRANCH);
   if (!res) {
-    return page("No preview yet", "The deck is built on GitHub about three minutes after a save. Reload this page in a few minutes.", 404);
+    return name === "deck.html"
+      ? page("No preview yet", "The deck is built on GitHub about three minutes after a save. Reload this page in a few minutes.", 404)
+      : page("No handout yet", "The handout is built on GitHub with the slide pictures, about three minutes after a save. Reload this page in a few minutes.", 404);
   }
+  const extra = name === "handout.pdf" ? { "Content-Disposition": `inline; filename="${claim.d || "deck"}-handout.pdf"` } : {};
   return new Response(res.body, {
     headers: {
-      "Content-Type": "text/html; charset=utf-8",
+      "Content-Type": HANDOUT_FILES[name] || "text/html; charset=utf-8",
+      ...extra,
       "Cache-Control": "no-store",
       "X-Robots-Tag": "noindex",
       "Referrer-Policy": "no-referrer",
@@ -917,7 +930,7 @@ const TOOLS = [
     name: "deck_link",
     title: "Link to the deck",
     description:
-      "Returns a link that opens the latest rendered deck in the presenter's browser, optionally at a section. Give it to the presenter whenever they want to see or click through the deck. The deck updates about three minutes after each save.",
+      "Returns a link that opens the latest rendered deck in the presenter's browser, optionally at a section, plus links to the attendee handout (web page and PDF, with speaker notes removed). Give it to the presenter whenever they want to see or click through the deck, or want a copy of the deck or handout to keep or share. The deck updates about three minutes after each save.",
     inputSchema: {
       type: "object",
       properties: { section: { type: "string", description: "Optional section to open at, such as 02-how-it-works" } },
@@ -931,7 +944,13 @@ const TOOLS = [
         slide = await firstSlideOf(env, findSection(deck, args.section).file);
       }
       const status = await previewStatus(env, await previewManifest(env));
-      return `${await deckLink(env, user, ctx, slide)}\n\n${status}`;
+      const base = await deckLink(env, user, ctx, null);
+      const link = slide ? `${base}#/${slide.h}/${slide.v || 0}` : base;
+      return (
+        `${link}\n\n${status}\n\n` +
+        `Handout for attendees (speaker notes and backup slides removed): ${base}/handout.html, and as a PDF: ${base}/handout.pdf. ` +
+        "To give the presenter any of these as a file, download it with code execution (curl) and attach it."
+      );
     },
   },
   {
@@ -1151,10 +1170,10 @@ export default {
       if (!env.GITHUB_REPO || !env.GITHUB_TOKEN) return new Response("Connector is not configured.\n", { status: 500 });
       return handleUpload(request, env, upload[1]);
     }
-    const view = url.pathname.match(/^\/deck\/([^/]+)\/?$/);
+    const view = url.pathname.match(/^\/deck\/([^/]+)(?:\/(handout\.html|handout\.pdf))?\/?$/);
     if (view) {
       if (!env.GITHUB_REPO || !env.GITHUB_TOKEN) return new Response("Connector is not configured.\n", { status: 500 });
-      return handleDeck(request, env, view[1]);
+      return handleDeck(request, env, view[1], view[2]);
     }
     // /mcp/<secret> is the deck at the repo root; /mcp/<secret>/<folder> a deck folder.
     const match = url.pathname.match(/^\/mcp\/([^/]+)(?:\/([^/]+))?\/?$/);

@@ -1,0 +1,138 @@
+<script>
+/* Handout page only (pulled in by _handout/handout.yml, include-after-body).
+   Adds "Download as PDF" and "Download as HTML" buttons under the title, plus matching
+   links under the TOC.
+   - PDF opens the browser's print dialog; handout.css's @media print block turns the page
+     into a one-slide-per-page 16:9 handout, and every browser's print dialog offers "Save as
+     PDF" (macOS: the PDF menu bottom-left; Chrome/Edge: Destination -> Save as PDF; Firefox:
+     Destination -> Save to PDF).
+   - HTML saves this page itself as one self-contained file (it is already self-contained:
+     embed-resources). It fetches the original source when it can, and otherwise serialises
+     the live DOM, so it also works from a local file:// copy. The injection below is
+     idempotent so a saved copy doesn't grow a second set of buttons on reload. */
+(function () {
+  if (document.querySelector('.pdf-download')) return;
+
+  function mk(tag, cls, html) {
+    var el = document.createElement(tag); el.className = cls; el.innerHTML = html; return el;
+  }
+  // render-handout.sh embeds its Chrome-made PDF (fitted text, page numbers) as #handout-pdf;
+  // the button then saves that file, identical in every browser. Without it: print dialog.
+  var embedded = document.getElementById('handout-pdf');
+  var pdfHint  = embedded
+    ? 'Downloads the slides as a PDF, one slide per page.'
+    : 'Opens your browser’s print dialog — choose “Save as PDF” as the destination.';
+  var htmlHint = 'Saves this page as a single file you can open offline in any browser.';
+  var dlIcon = '<svg aria-hidden="true" viewBox="0 0 16 16" width="16" height="16" fill="currentColor">' +
+      '<path d="M8 1a.5.5 0 0 1 .5.5v7.79l2.15-2.14a.5.5 0 1 1 .7.7l-3 3a.5.5 0 0 1-.7 0l-3-3a.5.5 0 1 1 .7-.7L7.5 9.29V1.5A.5.5 0 0 1 8 1z"/>' +
+      '<path d="M2 10.5a.5.5 0 0 1 .5.5v2a1 1 0 0 0 1 1h9a1 1 0 0 0 1-1v-2a.5.5 0 0 1 1 0v2a2 2 0 0 1-2 2h-9a2 2 0 0 1-2-2v-2a.5.5 0 0 1-.5-.5z"/></svg> ';
+
+  var hdr = document.getElementById('title-block-header');
+  if (hdr) {
+    hdr.appendChild(mk('div', 'pdf-download',
+      '<div class="pdf-download-row">' +
+        '<button type="button" class="pdf-download-btn" data-dl="pdf" title="' + pdfHint + '">' + dlIcon + 'Download as PDF</button>' +
+        '<button type="button" class="pdf-download-btn secondary" data-dl="html" title="' + htmlHint + '">' + dlIcon + 'Download as HTML</button>' +
+      '</div>' +
+      '<span class="pdf-download-hint">PDF: ' + pdfHint + '<br>HTML: ' + htmlHint + '</span>'));
+  }
+
+  var toc = document.getElementById('TOC');
+  if (toc) {
+    toc.appendChild(mk('div', 'pdf-download pdf-download-toc',
+      '<a href="#" role="button" data-dl="pdf" title="' + pdfHint + '">⤓ Download as PDF</a><br>' +
+      '<a href="#" role="button" data-dl="html" title="' + htmlHint + '">⤓ Download as HTML</a>'));
+  }
+
+  function fileName() {
+    var m = /([^\/\\]+)\.html?$/i.exec(decodeURIComponent(location.pathname || ''));
+    if (m) return m[1] + '.html';
+    var t = (document.title || 'slides').replace(/[\\\/:*?"<>|]+/g, ' ').trim();
+    return (t || 'slides') + '.html';
+  }
+  function serialise() {
+    return '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+  }
+  function saveBlob(text) {
+    var blob = new Blob([text], { type: 'text/html;charset=utf-8' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url; a.download = fileName();
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 10000);
+  }
+  function saveHtml() {
+    var canFetch = window.fetch && /^https?:$/.test(location.protocol);
+    if (!canFetch) return saveBlob(serialise());
+    fetch(location.href, { cache: 'no-store' })
+      .then(function (r) { if (!r.ok) throw new Error(r.status); return r.text(); })
+      .then(function (t) { saveBlob(/<html[\s>]/i.test(t) ? t : serialise()); })
+      .catch(function () { saveBlob(serialise()); });
+  }
+
+  document.addEventListener('click', function (e) {
+    var t = e.target.closest && e.target.closest('.pdf-download [data-dl]');
+    if (!t) return;
+    e.preventDefault();
+    if (t.getAttribute('data-dl') === 'html') saveHtml(); else if (embedded) savePdf(); else window.print();
+  });
+  function savePdf() {
+    var bin = atob(embedded.textContent.trim()), bytes = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    var url = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }));
+    var a = document.createElement('a');
+    a.href = url; a.download = embedded.getAttribute('data-name') || 'slides.pdf';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 10000);
+  }
+})();
+
+/* Print fit: one slide per 16:9 page, text sized to fill it.
+   On beforeprint (the PDF button, Cmd/Ctrl+P, and headless Chrome in render-handout.sh all
+   fire it), html.print-fit switches the screen layout to print geometry (_handout/handout.css), then each
+   slide gets the largest font size, from MIN to MAX pt, that keeps it on one page. If a slide
+   overflows even at MIN (a big picture), its pictures shrink until it fits; if it still can't
+   fit, it prints at the normal 13.5pt across pages. The title gets a page of its own. afterprint restores
+   the screen view. Without JavaScript the plain @media print rules still apply (fixed 13.5pt). */
+(function () {
+  if (window.__printFit) return;
+  window.__printFit = true;
+  var IN = 96, PAGE_H = 6.6 * IN, SAFE = 0.2 * IN, MIN = 10, MAX = 21;
+  var touched = [];
+  function h(el) { return el.getBoundingClientRect().height; }
+  function setImp(el, prop, val) { el.style.setProperty(prop, val, 'important'); touched.push([el, prop]); }
+  function reset() {
+    touched.forEach(function (t) { t[0].style.removeProperty(t[1]); });
+    touched = [];
+  }
+  function fit() {
+    reset();
+    document.documentElement.classList.add('print-fit');
+    var secs = document.querySelectorAll('main section.level2');
+    Array.prototype.forEach.call(secs, function (s) {
+      var avail = PAGE_H - SAFE;
+      var p = s.parentElement;
+      if (p && p.matches('section.level1') && p.querySelector('section.level2') === s) {
+        avail -= s.getBoundingClientRect().top - p.getBoundingClientRect().top;
+      }
+      var fits = function (pt) { setImp(s, 'font-size', pt + 'pt'); return h(s) <= avail; };
+      if (fits(MAX)) return;
+      var lo = MIN, hi = MAX;
+      for (var i = 0; i < 9; i++) { var mid = (lo + hi) / 2; if (fits(mid)) lo = mid; else hi = mid; }
+      if (fits(lo)) return;
+      var imgs = s.querySelectorAll('img');
+      for (var k = 0.9; k >= 0.5 && imgs.length; k -= 0.05) {
+        Array.prototype.forEach.call(imgs, function (im) { setImp(im, 'max-height', (5.4 * k).toFixed(2) + 'in'); });
+        if (h(s) <= avail) return;
+      }
+      // Can't fit one page without cramming (e.g. several stacked screenshots):
+      // let it run across pages at the normal size instead.
+      Array.prototype.forEach.call(imgs, function (im) { im.style.removeProperty('max-height'); });
+      setImp(s, 'font-size', '13.5pt');
+    });
+  }
+  function unfit() { reset(); document.documentElement.classList.remove('print-fit'); }
+  window.addEventListener('beforeprint', fit);
+  window.addEventListener('afterprint', unfit);
+})();
+</script>

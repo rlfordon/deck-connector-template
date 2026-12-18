@@ -23,7 +23,7 @@ The rest of this page is reference: how the connector works and what it expects.
 | `suggest_change` | Leave a suggestion on someone else's section |
 | `list_suggestions` / `resolve_suggestion` | Read and close suggestions |
 | `list_slides` / `view_slides` | Slide list, and pictures of slides as they render |
-| `deck_link` | A link that opens the latest rendered deck in the presenter's browser, optionally at a section |
+| `deck_link` | A link that opens the latest rendered deck in the presenter's browser, optionally at a section, plus links to the attendee handout (`/handout.html`, `/handout.pdf`) |
 | `list_images` | Image files available to use |
 | `upload_image` | A one-time link Claude uses to send an attached image straight to `images/` |
 | `read_theme` / `save_theme` | Read and change the deck's look (`theme.scss`); switches it on in `index.qmd` |

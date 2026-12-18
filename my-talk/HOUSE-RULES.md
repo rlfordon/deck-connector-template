@@ -40,6 +40,11 @@ The deck uses Quarto's `clean-revealjs` format with a theme from `themes/`. Thes
 - To match an organization's colors, change `$t-accent` in the theme. Text colors must reach 4.5:1 contrast on white; if a brand color is too light, use a darker shade for text and keep the brand color for bars and fills.
 - After any theme change, check the slide pictures.
 
+## Sharing the deck
+
+- When the presenter wants the deck or the attendee handout as a file, get the links with `deck_link`, download the file with `curl` in code execution, and attach it. The handout (web page and PDF) leaves out speaker notes and backup slides. The full deck file includes the notes, so offer the handout for anything going to attendees.
+- A backup slide goes under a heading such as `## Backup {visibility="uncounted"}` at the end of a section. The handout drops it and everything under it.
+
 ## Speaker notes
 
 Every slide ends with a notes block containing two lines, in this order:

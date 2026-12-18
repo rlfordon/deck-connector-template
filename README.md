@@ -27,7 +27,7 @@ What's in here:
 - [QUARTO.md](QUARTO.md): what the slide files look like, how to present, and the five themes that come with the deck (with pictures).
 - [PRESENTING.md](PRESENTING.md): rehearsing, presenting in the room or on Zoom, and sharing the slides afterwards (PDF, web version, resource list).
 - `_connector/`: the connector itself (`worker.js`), which you paste into Cloudflare during setup. Its [README](_connector/README.md) explains how it works.
-- `.github/` and `scripts/`: take a picture of every slide after each change.
+- `.github/`, `scripts/` and `_handout/`: after each change, take a picture of every slide and build the attendee handout.
 
 ## Credits
 
