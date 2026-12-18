@@ -1,9 +1,9 @@
 # deck-connector
 
-Write a slide deck with your co-presenters, each of you working from your own Claude chat. Each of you owns your own sections: Claude can edit yours and the shared ones, and leaves suggestions on everyone else's. After each save you get pictures of the slides and a link to the whole deck.
+Plan and write a slide deck with your co-presenters, each of you working from your own Claude chat. Each of you owns your own sections: Claude can edit yours and the shared ones, and leaves suggestions on everyone else's. After each save you get pictures of the slides and a link to the whole deck.
 
 - **Any number of presenters per deck.** The example has two, but three or more works the same way, each with their own sections.
-- **Many talks, one setup.** Your repo can hold a folder for each talk, and you choose who can open which. Set it up once and reuse it for every talk, each with its own co-presenters, who see only their own talk.
+- **Many talks, one setup, one link.** Your repo holds a folder for each talk, and you choose who can open which. Start a new talk by asking Claude, from an outline or straight into a draft deck. Each person has one connector link that reaches all of their talks, and co-presenters see only their own.
 
 ## Why bother?
 
@@ -11,7 +11,7 @@ Claude can already make slides. I built this because the way it does that didn't
 
 - **Claude's own slides look like Claude's slides.** They drift toward the same look (cream backgrounds, warm serif type, terracotta accents) and carry too many words. Here, the look comes from a theme, not from the chat. The house rules hold Claude to a few words per slide, and every theme meets accessibility contrast standards and keeps text above a minimum size.
 - **One look across all my talks.** The themes live in my repo, and each new talk starts from a copy of them, so my talks look like mine from one year to the next. I don't have to describe my style again in every chat.
-- **Co-presenting across organizations.** My co-presenters are usually at other institutions: no shared drive, and they don't use Quarto. Before this I tried PDFs, Word round trips, converting to PowerPoint and back, and a browser-based review copy. Every one of those ended with someone merging changes by hand. Now each of us works in our own Claude, on the real deck. Each of us edits only our own sections, and nobody overwrites anyone else's work.
+- **Co-presenting across organizations.** My co-presenters are usually at other institutions: no shared drive, no shared institutional Claude account, and they don't use Quarto. Before this I tried PDFs, Word round trips, converting to PowerPoint and back, and a browser-based review copy. Every one of those ended with someone merging changes by hand. Now each of us works in our own Claude, on the real deck. Each of us edits only our own sections, and nobody overwrites anyone else's work.
 - **Everyone brings their own knowledge bank.** Many presenters have years of decks, notes and sources, often already in a Claude Project. Because each presenter works in their own Claude, each can draw on their own material when writing their sections, without handing their archive to anyone.
 - **Claude sees what it made.** After each save, Claude gets pictures of the slides, so it can catch text that runs off the edge before you do.
 - **Plain text that you own.** The deck is text files in your own GitHub repo. Every change is kept in its history, slides are easy to reuse in the next talk, and you aren't locked into a slide service.

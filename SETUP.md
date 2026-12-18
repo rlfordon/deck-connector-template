@@ -80,10 +80,11 @@ Or use a password manager's generator: 40 or more characters, letters and number
 
    Click **Deploy** (or **Save**) when you're done.
 6. Find your Worker's address on its page. It looks like `https://deck-connector.something.workers.dev`. Copy it into your notes.
-7. Write each presenter's **connector link** in your notes: the Worker address, then `/mcp/`, their string, `/`, and the deck folder:
+7. Write each presenter's **connector link** in your notes: the Worker address, then `/mcp/`, then their string:
    ```
-   https://deck-connector.something.workers.dev/mcp/FIRST-STRING/my-talk
+   https://deck-connector.something.workers.dev/mcp/FIRST-STRING
    ```
+   This one link reaches every talk that person may open, now and later. Claude asks which talk you mean.
 
 Treat these links like passwords. Anyone with one can edit that person's sections.
 
@@ -92,11 +93,11 @@ Treat these links like passwords. Anyone with one can edit that person's section
 Send your co-presenter their link privately, not in a shared document. Then each of you:
 
 1. In Claude.ai, go to **Customize** → **Connectors** → **Add custom connector**.
-2. Name it after the talk (e.g. "Spring talk deck") and paste your connector link. Save.
+2. Name it "Slide decks" (or anything you like) and paste your connector link. Save. You only do this once: the same connector reaches every talk you're part of.
    *Using a Claude Project?* Turn the connector on in a chat inside the Project, and Claude can draw on the Project's files (your past decks, notes and sources) while it writes your sections.
 3. Start a new chat, make sure the connector is switched on, and type: **Get started with the deck.**
 
-Claude should greet you by name and list the sections and who owns each. You're set.
+Claude lists your talks (just `my-talk` for now). Pick one, and Claude shows its sections and who owns each. You're set.
 
 **To attach images, theme files and downloads in chat:** in Claude.ai's settings, turn on code execution (the option that lets Claude run code and create files), and add your Worker's domain (`deck-connector.something.workers.dev`) to the domains it may reach over the network. This lets Claude send a picture you attach straight into the deck, and hand you the deck or handout as a file. Without it, everything else still works, but you'll add images to `my-talk/images/` on GitHub yourself. On an institutional plan, an administrator may control this setting.
 
@@ -108,6 +109,7 @@ Claude should greet you by name and list the sections and who owns each. You're 
 - "Show me the slides." (Pictures take about three minutes to appear after a save.)
 - "Suggest a change to Sam's section." (Claude can't edit someone else's section, but it can leave them a suggestion.)
 - "Give me the link to the whole deck."
+- "Start a new talk with Sam about ___. Let's begin with an outline." (Organizer only; see [Another talk](#another-talk).)
 
 **Changing how the deck looks:** the deck starts in the Swiss theme, and four more come with it. See [QUARTO.md](QUARTO.md) for pictures of each.
 
@@ -115,7 +117,7 @@ Claude should greet you by name and list the sections and who owns each. You're 
 
 ## If something goes wrong
 
-- **Claude says "Not found" or can't connect.** Check the connector link: no extra spaces, the right string, and the talk folder at the end. Check that `USERS` has straight quotes `"` rather than curly ones, and that the `"person"` matches a key in that talk's `deck.json` exactly.
+- **Claude says "Not found" or can't connect.** Check the connector link: no extra spaces, the right string, and nothing after the string. Check that `USERS` has straight quotes `"` rather than curly ones, and that the `"person"` matches a key in that talk's `deck.json` exactly.
 - **Claude says `USERS` is not valid.** A quote, comma or brace is missing. Paste it into a JSON checker, fix it, and save it again.
 - **Claude says it can't save.** The GitHub token may be missing **Contents: Read and write**, may point at the wrong repo, or may have expired. Make a new one and replace `GITHUB_TOKEN`.
 - **No slide pictures after several minutes.** Open the **Actions** tab in your deck repo. If "Slide previews" shows a red ✗, click it to see why. To force a rebuild, click **Slide previews** → **Run workflow**, tick **all**, and click **Run workflow**.
@@ -123,7 +125,7 @@ Claude should greet you by name and list the sections and who owns each. You're 
 
 ## Rearranging sections
 
-Claude can add a section, but it can't delete, reorder or rename sections, or change who owns one. Do these on GitHub, in two files that have to agree:
+Claude can add a section, including one for a co-presenter to fill in ("add a section called Case studies for Sam"). It can't delete, reorder or rename sections, or change who owns one. Do those on GitHub, in two files that have to agree:
 
 - **`deck.json`:** the `"sections"` list sets the order, the titles and the owners.
 - **`index.qmd`:** one `{{< include sections/... >}}` line per section, in the same order as `deck.json`.
@@ -141,21 +143,18 @@ Any number of people can work on a deck. For each new person:
    "THIRD-STRING": {"person": "lee", "decks": ["my-talk"]}
    ```
    Save and deploy.
-4. Send them their connector link privately (Part 4, step 7). They do Part 5.
+4. Send them their connector link privately (Part 4, step 7). They do Part 5. If they're already set up from another talk, skip steps 2 and 4: add the talk to their `decks` list, and their existing link reaches it.
 
 ## Another talk
 
-One setup can hold all your talks, each in its own folder, and each talk can have its own collaborators: Sam on one, Lee and Pat on the next. Each person sees only the talks you list for them, so Sam never sees Lee and Pat's deck.
+One setup holds all your talks, each in its own folder, and each talk can have its own collaborators: Sam on one, Lee and Pat on the next. Each person sees only the talks you list for them, so Sam never sees Lee and Pat's deck.
 
-1. **Make the folder** by copying `my-talk` under a new name. Use only letters, numbers and dashes, such as `2027-fall-cle`, and don't start the name with `_`. GitHub's website can't copy a folder, and the connector can't create one, so use one of these:
-   - **Claude Code** on your computer: *"Copy my-talk to a new talk folder called 2027-fall-cle, clear out its sections, and push it."*
-   - **GitHub Desktop:** clone the repo, copy the folder in Finder, then commit and push.
-2. **Edit its `deck.json` and `index.qmd`** as in Part 2.
-3. **Update `USERS`.** Your own entry has `"decks": ["*"]`, so you can already open every talk. Add the new folder name to each co-presenter's `decks` list, for example `"decks": ["my-talk", "2027-fall-cle"]`, and add an entry for anyone new.
-4. **Connect.** Each person adds one more connector in Claude.ai, with the new folder name at the end of their link instead of `my-talk`, for example `.../mcp/FIRST-STRING/2027-fall-cle`. Name each connector after its talk so you can tell them apart.
+1. **Ask Claude to start it.** In a chat with the connector on, say something like: *"Start a new talk called 2027-fall-cle, 'AI and the Duty of Competence', with Lee and Pat, based on my-talk. Let's begin with an outline."* Or begin with slides instead: *"…and set up a draft deck with an opening (shared), a section for Lee and a section for Pat."* Claude creates the folder with the same look and house rules as the talk it's based on. Only the organizer (the person with `"*"`) can start a talk.
+2. **Outline or deck.** An outline-first talk has an outline (`outline.md`) and no slides yet. Every presenter on the talk can read and edit it through Claude. When you've agreed on it, ask Claude to set up sections from it. A deck-first talk starts with the sections you named, each with a placeholder slide.
+3. **Let your co-presenters in.** In Cloudflare, edit `USERS`: add the new folder name to each co-presenter's `decks` list, for example `"decks": ["my-talk", "2027-fall-cle"]`, and add an entry for anyone new (see Adding a presenter). Their existing link then reaches the new talk; nobody adds another connector.
 
-You don't need a new token or Worker, and people already set up keep their secret strings.
+You don't need a new token, Worker or connector.
 
-**Themes:** each talk has its own copy of the themes, taken from the folder you copied. Changing a theme in one talk doesn't change the others.
+**Themes:** each talk has its own copy of the themes, taken from the talk it was based on. Changing a theme in one talk doesn't change the others.
 
 **Retiring a talk:** remove its name from people's `decks` lists. To remove it entirely, delete the folder. Its slide pictures disappear from the `previews` branch at the next build.

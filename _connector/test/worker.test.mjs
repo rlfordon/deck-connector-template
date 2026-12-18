@@ -121,6 +121,11 @@ globalThis.fetch = async (url, init = {}) => {
   }
   if (path === "/git/ref/heads/main" && method === "GET") return reply(200, { object: { sha: repo.head } });
   if (path.startsWith("/git/commits/") && method === "GET") return reply(200, { tree: { sha: "tree-of-" + path.split("/").pop() } });
+  if (path === "/git/trees/main" && method === "GET") {
+    if (u.searchParams.get("recursive") !== "1") return reply(400, { message: "fake GitHub: recursive only" });
+    const tree = [...repo.branches.main.entries()].map(([k, v]) => ({ path: k, type: "blob", sha: shaOf(v) }));
+    return reply(200, { sha: "tree-of-" + repo.head, tree, truncated: false });
+  }
   if (path === "/git/trees" && method === "POST") {
     const sha = `tree${Object.keys(repo.trees).length + 2}`;
     repo.trees[sha] = body.tree;
@@ -134,7 +139,11 @@ globalThis.fetch = async (url, init = {}) => {
   if (path === "/git/refs/heads/main" && method === "PATCH") {
     const commit = repo.commits[body.sha];
     if (commit.parents[0] !== repo.head) return reply(422, { message: "not a fast forward" });
-    for (const entry of repo.trees[commit.tree]) repo.branches.main.set(entry.path, enc(entry.content));
+    const bySha = (sha) => [...repo.branches.main.values()].find((v) => shaOf(v) === sha);
+    for (const entry of repo.trees[commit.tree]) {
+      if (entry.sha && bySha(entry.sha) === undefined) return reply(422, { message: "fake GitHub: unknown blob" });
+    }
+    for (const entry of repo.trees[commit.tree]) repo.branches.main.set(entry.path, entry.sha ? bySha(entry.sha) : enc(entry.content));
     repo.head = body.sha;
     record(repo.trees[commit.tree].map((e) => e.path));
     return reply(200, {});
@@ -184,7 +193,7 @@ check("initialize advertises tools", !!init.result.capabilities.tools);
 check("notifications get a 202", (await rpc("secret-r", "notifications/initialized", {}, { notification: true })).status === 202);
 
 const list = await (await rpc("secret-r", "tools/list")).json();
-check("tools/list returns sixteen tools", list.result.tools.length === 16, JSON.stringify(list.result.tools.map((t) => t.name)));
+check("tools/list returns eighteen tools on a one-deck link", list.result.tools.length === 18 && !list.result.tools.some((t) => t.name === "new_talk"), JSON.stringify(list.result.tools.map((t) => t.name)));
 check("every tool has an object schema", list.result.tools.every((t) => t.inputSchema.type === "object"));
 
 const start = await call("secret-r", "get_started");
@@ -496,21 +505,28 @@ check(
 );
 check("get_started in a folder shows nothing from other decks or the root", leaks(vStart.text).length === 0, leaks(vStart.text).join());
 check("a folder deck's previews are read from its folder on the previews branch", vStart.text.includes("Slide pictures are current"), vStart.text);
-check("a person with deck folders cannot open the root deck", (await status("/mcp/secret-jv")) === 404);
+check("a person with deck folders gets their talks, not the root deck, at their one link", !(await call("secret-jv", "get_started")).text.includes("Rule one"));
 check("a person cannot open a deck not in their list", (await status(`/mcp/secret-jv/${A}`)) === 404);
 check("an old-form entry cannot open deck folders", (await status(`/mcp/secret-j/${V}`)) === 404);
 check("an entry with no decks list opens nothing", (await status(`/mcp/secret-none/${V}`)) === 404 && (await status("/mcp/secret-none")) === 404);
 check('"*" opens every deck folder', (await status(`/mcp/secret-o/${V}`)) === 200 && (await status(`/mcp/secret-o/${A}`)) === 200);
 check('"*" does not open a folder without a deck.json', (await status("/mcp/secret-o/stray")) === 404 && (await status("/mcp/secret-o/no-such-deck")) === 404);
-check('"*" does not open the repo root', (await status("/mcp/secret-o")) === 404);
+check('"*" never opens the root deck through the one link', !(await call("secret-o", "get_started")).text.includes("Rule one") && (await call("secret-o", "read_section", { talk: "", section: "01-opening" })).isError);
 check('"*" never opens _Meta, even with a deck.json in it', (await status("/mcp/secret-o/_Meta")) === 404);
 
 // Deck names in the URL: every one of these must be refused, whoever asks.
 const BAD_DECKS = [
   "..", "%2e%2e", "%2E%2E", ".%2e", "%252e%252e", "_Meta", "%5FMeta", ".github", ".git", "a%2Fb",
   `${V}%2F..%2F_Meta`, "%2e%2e%2f_Meta", "..%5C_Meta", "%5C_Meta", "%00", "a%00b", "%E0%A4%A", `${V}/sections`,
-  `${V}/..`, `${V}/%2e%2e/_Meta`, "-x", "a..b", "x".repeat(101),
+  `${V}/%2e%2e/_Meta`, "-x", "a..b", "x".repeat(101),
 ];
+// "<talk>/.." is resolved by URL parsing to the person's own one link, which
+// they may use anyway; it must land there and open nothing outside their talks.
+{
+  const res = await worker.fetch(new Request(`https://x.test/mcp/secret-o/${V}/..`, { method: "POST", body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "get_started", arguments: {} } }) }), env);
+  const t = (await res.json()).result.content[0].text;
+  check('"<talk>/.." lands on the person\'s own talk list, not the root deck', t.includes("Talks you can open") && !t.includes("Rule one") && !leaks(t).length, t);
+}
 const badDeckStatus = await Promise.all(BAD_DECKS.map((d) => status(`/mcp/secret-o/${d}`)));
 check(
   "deck folder names that could escape or reach private folders are refused (" + BAD_DECKS.length + " cases)",
@@ -619,6 +635,115 @@ env.USERS = JSON.stringify(FOLDER_USERS);
 repo.branches.main.delete(`${A}/deck.json`);
 check('a "*" link stops working when its folder is no longer a deck', (await worker.fetch(new Request(aLink), env)).status === 403);
 repo.branches.main.set(`${A}/deck.json`, enc(JSON.stringify(ADECK)));
+
+// ---- one link per person: every talk they may open ----
+{
+  const tl = (await (await rpc("secret-o", "tools/list")).json()).result.tools;
+  const byName = Object.fromEntries(tl.map((t) => [t.name, t]));
+  check("the one link offers list_talks and new_talk", !!byName.list_talks && !!byName.new_talk);
+  check(
+    "on the one link every deck tool requires talk, except get_started",
+    tl.filter((t) => !["list_talks", "new_talk", "get_started"].includes(t.name)).every((t) => t.inputSchema.required.includes("talk") && t.inputSchema.properties.talk) &&
+      !byName.get_started.inputSchema.required.includes("talk"),
+    JSON.stringify(tl.map((t) => [t.name, t.inputSchema.required]))
+  );
+  const initT = await (await rpc("secret-o", "initialize", { protocolVersion: "2025-06-18" })).json();
+  check("the one link explains talks in its instructions", initT.result.instructions.includes("one deck per talk"));
+
+  const gsAll = await call("secret-o", "get_started");
+  check("get_started without a talk lists the talks with titles", gsAll.text.includes(`${V} — "Spring"`) && gsAll.text.includes(`${A} — "Fall"`), gsAll.text);
+  check("the talk list never includes _ folders or folders without a deck.json", !gsAll.text.includes("_Meta") && !gsAll.text.includes("stray"), gsAll.text);
+  const gsV = await call("secret-o", "get_started", { talk: V });
+  check("get_started with a talk opens that talk", gsV.text.includes("Deck: Spring") && gsV.text.includes("SPRING RULES"), gsV.text);
+  const noTalk = await call("secret-o", "read_section", { section: "01-opening" });
+  check("a deck tool without a talk asks which, listing them", noTalk.isError && noTalk.text.includes("Say which talk") && noTalk.text.includes(V), noTalk.text);
+  const rsV = await call("secret-o", "read_section", { talk: V, section: "01-opening" });
+  check("deck tools work with a talk", rsV.text.includes("## V hello"), rsV.text);
+  for (const t of ["_Meta", "stray", "..", `${V}/..`, "../_Meta", "no-such"]) {
+    const r = await call("secret-o", "read_section", { talk: t, section: "01-opening" });
+    check(`talk "${t}" is refused`, r.isError && !leaks(r.text).length, r.text);
+  }
+  const jvList = await call("secret-jv", "list_talks");
+  check("a co-presenter's talk list shows only their talks", jvList.text.includes(V) && !jvList.text.includes(A), jvList.text);
+  check("a co-presenter cannot open someone else's talk through the one link", (await call("secret-jv", "read_section", { talk: A, section: "01-solo" })).isError);
+  const tLink = (await call("secret-o", "deck_link", { talk: V })).text.match(/(https:\/\/x\.test\/deck\/[^\s#]+)/)[1];
+  check("a deck link made through the one link opens that talk's deck", (await (await worker.fetch(new Request(tLink), env)).text()).includes("SPRING DECK"));
+  check("the old one-talk link still works alongside the one link", (await call(`secret-o/${V}`, "get_started")).text.includes("Deck: Spring"));
+
+  // ---- new_talk ----
+  const NEW = "2027-10-new-cle";
+  const notOrg = await call("secret-jv", "new_talk", { name: NEW, title: "X", start: "outline", people: [] });
+  check("only the organizer can start a talk", notOrg.isError && notOrg.text.includes("Only the organizer"), notOrg.text);
+  const noBase = await call("secret-o", "new_talk", { name: NEW, title: "X", start: "outline", people: [] });
+  check("with several talks, new_talk asks which to copy the look from", noBase.isError && noBase.text.includes("based_on"), noBase.text);
+  for (const n of ["_private", "../x", "a/b", "has space", ""]) {
+    const r = await call("secret-o", "new_talk", { name: n, title: "X", start: "outline", people: [], based_on: V });
+    check(`new_talk refuses the folder name "${n}"`, r.isError, r.text);
+  }
+  check("new_talk refuses a folder that exists", (await call("secret-o", "new_talk", { name: A, title: "X", start: "outline", people: [], based_on: V })).isError);
+  check("new_talk refuses a name used by a non-deck folder", (await call("secret-o", "new_talk", { name: "stray", title: "X", start: "outline", people: [], based_on: V })).isError);
+
+  const headBefore = repo.head;
+  const nt = await call("secret-o", "new_talk", {
+    name: NEW, title: "New \"CLE\"", subtitle: "Sub", date: "2027-10-01", start: "outline", based_on: V,
+    people: [{ key: "carol", name: "Carol" }],
+  });
+  check("new_talk starts an outline-first talk", !nt.isError && nt.text.includes(`Started ${NEW}`) && nt.text.includes("Carol"), nt.text);
+  check("new_talk makes one commit", repo.commits[repo.head] && repo.commits[repo.head].parents[0] === headBefore);
+  const nDeck = JSON.parse(main(`${NEW}/deck.json`));
+  check("the new deck.json has its title, people (including the organizer) and no sections", nDeck.title === 'New "CLE"' && nDeck.people.alice && nDeck.people.carol.name === "Carol" && nDeck.sections.length === 0, JSON.stringify(nDeck));
+  const nIndex = main(`${NEW}/index.qmd`);
+  check(
+    "the new index.qmd keeps the base talk's format and theme, with the new title and people",
+    nIndex.includes('title: "New \\"CLE\\""') && nIndex.includes('subtitle: "Sub"') && nIndex.includes('- "Carol"') && nIndex.includes("clean-revealjs:") && nIndex.includes(main(`${V}/index.qmd`).match(/theme: \[.*\]/)[0]) && !nIndex.includes("include sections"),
+    nIndex
+  );
+  check("the outline starts as a skeleton naming the presenters", main(`${NEW}/outline.md`).includes("Running order") && main(`${NEW}/outline.md`).includes("Carol"));
+  check("the base talk's themes and house rules are copied", main(`${NEW}/themes/modernist.scss`).includes("v modernist") && main(`${NEW}/HOUSE-RULES.md`) === "SPRING RULES");
+  check(
+    "nothing else is copied: no sections, notes or images",
+    ![...repo.branches.main.keys()].some((k) => k.startsWith(`${NEW}/sections/`) || k.startsWith(`${NEW}/notes/`) || k === `${NEW}/images/v.png`)
+  );
+  check("the new talk appears in the organizer's list", (await call("secret-o", "list_talks")).text.includes(NEW));
+  check("a co-presenter not given the talk cannot open it", (await call("secret-jv", "get_started", { talk: NEW })).isError);
+  check("get_started on an outline-first talk points to the outline", (await call("secret-o", "get_started", { talk: NEW })).text.includes("read_outline"));
+
+  // Outline editing
+  const ro = await call("secret-o", "read_outline", { talk: NEW });
+  const oVer = ro.text.match(/Version: (\S+)/)[1];
+  check("save_outline without a version is refused when an outline exists", (await call("secret-o", "save_outline", { talk: NEW, content: "x", summary: "s" })).isError);
+  check("save_outline with a stale version is refused", (await call("secret-o", "save_outline", { talk: NEW, content: "x", version: "old", summary: "s" })).isError);
+  const so = await call("secret-o", "save_outline", { talk: NEW, content: "# Plan\n- part one · Carol", version: oVer, summary: "first pass" });
+  check("save_outline saves with the current version", !so.isError && main(`${NEW}/outline.md`).includes("part one"), so.text);
+  check("read_outline on a talk without one says so", (await call("secret-o", "read_outline", { talk: A })).text.includes("no outline yet"));
+  env.USERS = JSON.stringify({ ...FOLDER_USERS, "secret-c": { person: "carol", decks: [NEW] } });
+  const cRo = await call("secret-c", "read_outline", { talk: NEW });
+  const cSo = await call("secret-c", "save_outline", { talk: NEW, content: "# Plan\n- part one · Carol\n- part two", version: cRo.text.match(/Version: (\S+)/)[1], summary: "adds part two" });
+  check("every presenter on the talk can edit the outline", !cSo.isError && main(`${NEW}/outline.md`).includes("part two"), cSo.text);
+
+  // From outline to deck: the first section is wired into an index.qmd with no includes.
+  const as1 = await call("secret-o", "add_section", { talk: NEW, name: "01-part-one", title: "Part one", content: "## One\n", owner: "carol" });
+  check("add_section can set up a section for another presenter", !as1.isError && JSON.parse(main(`${NEW}/deck.json`)).sections[0].owner === "carol", as1.text);
+  check("the first section of an outline-first talk is added to index.qmd", main(`${NEW}/index.qmd`).trimEnd().endsWith("{{< include sections/01-part-one.qmd >}}"), main(`${NEW}/index.qmd`));
+  check("add_section refuses an owner who isn't on the talk", (await call("secret-o", "add_section", { talk: NEW, name: "02-x", title: "X", content: "## X\n", owner: "zed" })).isError);
+  check("the owner can then save it", !(await call("secret-c", "save_section", { talk: NEW, section: "01-part-one", content: "## One!\n", version: (await call("secret-c", "read_section", { talk: NEW, section: "01-part-one" })).text.match(/Version: (\S+)/)[1], summary: "s" })).isError);
+  env.USERS = JSON.stringify(FOLDER_USERS);
+
+  // A deck-first talk
+  const DRAFT = "2027-11-draft";
+  const badOwner = await call("secret-o", "new_talk", { name: DRAFT, title: "D", start: "deck", based_on: A, people: [], sections: [{ title: "X", owner: "nobody" }] });
+  check("new_talk refuses a section owner who isn't in people", badOwner.isError, badOwner.text);
+  const nd = await call("secret-o", "new_talk", {
+    name: DRAFT, title: "Draft", start: "deck", based_on: A, people: [{ key: "bob", name: "Bob" }],
+    sections: [{ title: "Why it matters", owner: "alice", content: "## Why\n" }, { title: "How & when", owner: "bob" }, { title: "Q and A", owner: "shared" }],
+  });
+  const dDeck = JSON.parse(main(`${DRAFT}/deck.json`));
+  check("a deck-first talk gets its sections in order with owners", !nd.isError && dDeck.sections.map((x) => x.file).join() === "sections/01-why-it-matters.qmd,sections/02-how-when.qmd,sections/03-q-and-a.qmd" && dDeck.sections.map((x) => x.owner).join() === "alice,bob,shared", nd.text);
+  check("given content is used, and a placeholder otherwise", main(`${DRAFT}/sections/01-why-it-matters.qmd`) === "## Why\n" && main(`${DRAFT}/sections/02-how-when.qmd`).includes("Placeholder: Bob"));
+  check("a deck-first index.qmd includes every section", ["01-why-it-matters", "02-how-when", "03-q-and-a"].every((n) => main(`${DRAFT}/index.qmd`).includes(`include sections/${n}.qmd`)), main(`${DRAFT}/index.qmd`));
+  check("a deck-first talk has no outline", !repo.branches.main.has(`${DRAFT}/outline.md`));
+  check("a base talk without a format block still gets a working header", main(`${DRAFT}/index.qmd`).includes("revealjs:"), main(`${DRAFT}/index.qmd`));
+}
 env.USERS = savedUsers;
 
 await call("secret-r", "add_section", { name: "09-together", title: "Together", content: "## Together\n", shared: true });

@@ -54,4 +54,4 @@ If Claude can't download files for you, everything is on GitHub. Open your repo,
 
 - **Save a final copy** (the deck file and the handout) wherever you keep finished talks.
 - **Close up access if you like.** Removing a co-presenter's line from `USERS` (see [SETUP.md](SETUP.md)) ends their editing, and their deck link stops working. Copies already downloaded keep working.
-- **Keep the deck.** It stays in your repo, and your next talk can reuse its slides. Switch on both talks' connectors in the same chat, and ask Claude to bring a slide or a whole section over to the new deck.
+- **Keep the deck.** It stays in your repo, and your next talk can reuse its slides. Ask Claude to bring a slide or a whole section over from the old talk to the new one: your one connector reaches both.

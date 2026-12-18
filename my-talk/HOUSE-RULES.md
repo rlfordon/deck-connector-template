@@ -20,6 +20,12 @@ Claude: read this before you change anything, and follow it.
 - Tell a story. Each slide should move it forward.
 - Images live in `images/`. Refer to them as `images/name.png`. When the presenter attaches a new image, add it with `upload_image`.
 
+## Outline
+
+- A talk may have an outline (`outline.md`, through `read_outline` and `save_outline`): the plan the presenters agree on, covering audience and goal, running order, who does what, and timing. Any presenter on the talk can edit it.
+- The outline comes first. When the presenters agree on it, set up sections from it with `add_section`, giving each the owner the outline names.
+- Once slides exist, the deck moves on from the outline. That's expected: don't rewrite either one to match the other unless a presenter asks.
+
 ## Layout
 
 The deck uses Quarto's `clean-revealjs` format with a theme from `themes/`. These work in every theme:

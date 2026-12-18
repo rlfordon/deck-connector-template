@@ -2,7 +2,7 @@
 
 A small MCP server that lets Claude (in Claude.ai, the desktop app, or a Project) read and edit a shared slide deck kept in a private GitHub repo. Each presenter adds it to Claude as a custom connector using their own private URL.
 
-The repo can hold one deck at its root, or many decks, one per top-level folder (for example a `talks` repo with `2027-04-spring-talk/` and `2027-09-fall-talk/`). Each presenter is let into only the deck folders listed for them.
+The repo can hold one deck at its root, or many decks, one per top-level folder (for example a `talks` repo with `2027-04-spring-talk/` and `2027-09-fall-talk/`). Each presenter is let into only the deck folders listed for them, all through one URL.
 
 It is one file, `worker.js`, with no dependencies, and runs as a Cloudflare Worker (the free plan is enough). One Worker serves one repo, which can hold all of an organizer's talks.
 
@@ -16,10 +16,13 @@ The rest of this page is reference: how the connector works and what it expects.
 
 | Tool | What it does |
 |---|---|
-| `get_started` | Who you are, the sections and their owners, the house rules, preview status |
+| `list_talks` | The talks (deck folders) this person may open *(one-link URL only)* |
+| `new_talk` | Start a talk: a new deck folder with the look and house rules of an existing one, beginning from an outline or a draft deck. Organizer only *(one-link URL only)* |
+| `get_started` | Who you are, the sections and their owners, the house rules, preview status. On the one-link URL without a talk, lists the talks |
+| `read_outline` / `save_outline` | The talk's outline (`outline.md`); any presenter on the talk may edit it |
 | `read_section` | Source of one section, plus its version |
 | `save_section` | Replace a section you own (or a shared one); refuses stale versions |
-| `add_section` | Create a new section you own and place it in the deck order |
+| `add_section` | Create a new section (yours, shared, or set up for another presenter) and place it in the deck order |
 | `suggest_change` | Leave a suggestion on someone else's section |
 | `list_suggestions` / `resolve_suggestion` | Read and close suggestions |
 | `list_slides` / `view_slides` | Slide list, and pictures of slides as they render |
@@ -77,7 +80,7 @@ The GitHub token can read the whole repo, so the Worker is what keeps a presente
    - `GITHUB_BRANCH` (text, optional): defaults to `main`
    - `GITHUB_TOKEN` (secret): the token from step 1
    - `USERS` (secret): who each string belongs to, and which decks they may open. For a repo with one deck at its root: `{"<alice's string>": "alice", "<bob's string>": "bob"}`. For a repo of deck folders, list the folders per person: `{"<alice's string>": {"person": "alice", "decks": ["*"]}, "<bob's string>": {"person": "bob", "decks": ["2027-04-spring-talk"]}}`. `"*"` means every deck folder (for the owner). The person must match a key under `people` in that deck's `deck.json`.
-5. **Add to Claude.** Customize → Connectors → Add custom connector, with the URL `https://deck-connector.<your-subdomain>.workers.dev/mcp/<your string>` for a deck at the repo root, or `https://deck-connector.<your-subdomain>.workers.dev/mcp/<your string>/<deck folder>` for a deck folder, for example `.../mcp/<bob's string>/2027-04-spring-talk`. Someone working on two decks adds two connectors, one per deck.
+5. **Add to Claude.** Customize → Connectors → Add custom connector, with the URL `https://deck-connector.<your-subdomain>.workers.dev/mcp/<your string>`. For a person with a `decks` list, this one URL reaches every talk on it: each tool takes a `talk` argument, and `get_started` without one lists the talks. (A URL ending in `/<deck folder>` opens just that talk, as in earlier versions; for a person given as a plain string, the bare URL opens the deck at the repo root.)
 
 Treat each person's URL like a password. To cut someone off, remove their entry from `USERS`; to take one deck away, remove it from their `decks` list. A request for a deck not on the list gets "Not found".
 

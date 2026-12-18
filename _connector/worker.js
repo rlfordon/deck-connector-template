@@ -4,9 +4,13 @@
 // One file, no dependencies. Runs as a Cloudflare Worker.
 //
 // The repo can hold one deck at its root, or many decks, one per top-level
-// folder (a folder with a deck.json). Each person gets a private URL per deck:
-//   https://<worker>/mcp/<their secret>/<deck folder>
-//   https://<worker>/mcp/<their secret>              (the deck at the repo root)
+// folder (a folder with a deck.json, one per talk). Each person gets one private URL:
+//   https://<worker>/mcp/<their secret>              (every talk they may open;
+//                                                     each tool takes a talk argument)
+// Older forms still work:
+//   https://<worker>/mcp/<their secret>/<deck folder> (that one talk)
+//   https://<worker>/mcp/<their secret>              (the deck at the repo root, for
+//                                                     a person given as a plain string)
 // The secret says who they are and which decks they may open; deck.json in
 // the deck folder says what they own.
 //
@@ -32,7 +36,7 @@
 // attendee handout. Claude hands presenters that link; it is signed,
 // read-only, names its deck, and is separate from their connector secret.
 
-const SERVER = { name: "deck-connector", version: "0.4.0" };
+const SERVER = { name: "deck-connector", version: "0.5.0" };
 const PROTOCOLS = ["2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"];
 const PREVIEW_BRANCH = "previews";
 const MAX_IMAGES = 6;
@@ -46,6 +50,15 @@ const INSTRUCTIONS =
   "Read a section before saving it. Save only to the presenter's own or shared sections; use " +
   "suggest_change for anyone else's. After saving, slide pictures take about three minutes to rebuild. " +
   "When the presenter wants to see the deck, give them the link from deck_link; it opens the full deck in their browser.";
+
+const TALKS_INSTRUCTIONS =
+  "This connector edits slide decks that several presenters share, one deck per talk. Start with get_started: " +
+  "without a talk it lists the presenter's talks; with one it says who you are working for, which sections they own, and the house rules. " +
+  "Every other tool takes the talk's folder name as talk. A talk can start from an outline (read_outline, save_outline) before it has slides. " +
+  "Read a section before saving it. Save only to the presenter's own or shared sections; use suggest_change for anyone else's. " +
+  "After saving, slide pictures take about three minutes to rebuild. When the presenter wants to see a deck, give them the link from deck_link.";
+
+const OUTLINE_FILE = "outline.md";
 
 // ---------------------------------------------------------------- helpers
 
@@ -282,7 +295,11 @@ async function commitFiles(env, user, deck, files, message) {
   const base = await gh(env, "GET", `/git/commits/${ref.object.sha}`);
   const tree = await gh(env, "POST", "/git/trees", {
     base_tree: base.tree.sha,
-    tree: files.map((f) => ({ path: deckFile(env, f.path), mode: "100644", type: "blob", content: f.text })),
+    tree: files.map((f) =>
+      f.sha
+        ? { path: deckFile(env, f.path), mode: "100644", type: "blob", sha: f.sha }
+        : { path: deckFile(env, f.path), mode: "100644", type: "blob", content: f.text }
+    ),
   });
   const who = { ...identity(user, deck), date: new Date().toISOString() };
   const commit = await gh(env, "POST", "/git/commits", {
@@ -306,10 +323,15 @@ async function commitFiles(env, user, deck, files, message) {
 // Rewrites the run of section includes in a Quarto entry file to match deck.json.
 // Everything from the first section include to the last is replaced. (Marker
 // comments are not used: a comment before the first slide renders as a blank slide.)
-function rewriteIncludes(entryText, sections) {
+function rewriteIncludes(entryText, sections, { append = false } = {}) {
   const pattern = /\{\{<\s*include\s+sections\/[^>]*>\}\}/g;
   const hits = [...entryText.matchAll(pattern)];
-  if (!hits.length) return null;
+  if (!hits.length) {
+    // A talk started from an outline has no sections yet: the first one goes
+    // at the end of the file.
+    if (!append) return null;
+    return `${entryText.trimEnd()}\n\n${sections.map((s) => `{{< include ${s.file} >}}`).join("\n\n")}\n`;
+  }
   const start = hits[0].index;
   const last = hits[hits.length - 1];
   const block = sections.map((s) => `{{< include ${s.file} >}}`).join("\n\n");
@@ -441,6 +463,81 @@ async function mayOpen(env, entry, deck) {
   if (entry.decks.includes(deck)) return true;
   if (!entry.decks.includes("*")) return false;
   return !!(await getFile({ ...env, DECK_DIR: deck }, "deck.json"));
+}
+
+// ---- talks: one deck folder per talk.
+
+const isOrganizer = (entry) => !!entry && typeof entry === "object" && Array.isArray(entry.decks) && entry.decks.includes("*");
+const talksMode = (entry) => !!entry && typeof entry === "object" && Array.isArray(entry.decks);
+
+// Every file on the branch, in one call: [{ path, sha, type }].
+async function repoTree(env) {
+  const data = await gh(env, "GET", `/git/trees/${encodeURIComponent(branchOf(env))}?recursive=1`);
+  if (!data || !Array.isArray(data.tree)) throw new ToolError("Could not list the files in the deck repo.");
+  return data.tree;
+}
+
+const MAX_TALKS = 40;
+
+// The talks this person may open, with their titles, newest folder name first.
+async function listTalks(env, entry, tree) {
+  const all = (tree || (await repoTree(env)))
+    .filter((t) => t.type === "blob" && /^[^/]+\/deck\.json$/.test(t.path))
+    .map((t) => t.path.split("/")[0])
+    .filter(isDeckName);
+  const mine = all.filter((d) => entry.decks.includes("*") || entry.decks.includes(d)).sort().reverse().slice(0, MAX_TALKS);
+  const out = [];
+  for (const folder of mine) {
+    let title = folder;
+    try {
+      const f = await getFile({ ...env, DECK_DIR: folder }, "deck.json");
+      title = (f && JSON.parse(f.text).title) || folder;
+    } catch {
+      /* keep the folder name */
+    }
+    out.push({ folder, title });
+  }
+  return out;
+}
+
+const talkList = (talks) =>
+  talks.length ? talks.map((t) => `- ${t.folder} — "${t.title}"`).join("\n") : "(none yet)";
+
+// The format settings (everything under format:) from a talk's index.qmd, so a
+// new talk keeps the same look. The footer line is replaced with the new talk's.
+function formatBlock(entryText, footer) {
+  const fm = entryText && entryText.match(/^---\r?\n([\s\S]*?)\r?\n---/);
+  if (!fm) return null;
+  const lines = fm[1].split("\n");
+  const at = lines.findIndex((l) => /^format:/.test(l));
+  if (at === -1) return null;
+  let end = at + 1;
+  while (end < lines.length && (!lines[end].trim() || /^\s/.test(lines[end]))) end++;
+  return lines
+    .slice(at, end)
+    .filter((l) => !/^\s+footer:/.test(l) || footer !== null)
+    .map((l) => (/^\s+footer:/.test(l) ? l.replace(/footer:.*$/, `footer: ${JSON.stringify(footer)}`) : l))
+    .join("\n")
+    .trimEnd();
+}
+
+function outlineSkeleton(title, people) {
+  return [
+    `# ${title}`,
+    "",
+    "## Audience and goal",
+    "",
+    "Who is in the room, and what they should be able to do afterwards.",
+    "",
+    "## Running order",
+    "",
+    "One line per part: title · who · minutes.",
+    "",
+    ...Object.values(people).map((p) => `- ? · ${p.name} · ? min`),
+    "",
+    "## Open questions",
+    "",
+  ].join("\n");
 }
 
 // ---- signed links (uploads and deck viewing). The key is the presenter's own
@@ -648,7 +745,8 @@ const TOOLS = [
         `You are working for: ${ownerName(deck, user)}`,
         "",
         "Sections, in deck order:",
-        sectionTable(deck, user),
+        deck.sections.length ? sectionTable(deck, user) : "(none yet: this talk starts from its outline; use read_outline)",
+        ...((await getFile(env, OUTLINE_FILE)) ? ["", "This talk has an outline: read_outline shows the plan the presenters agreed on."] : []),
         "",
         await previewStatus(env, manifest),
         `Link to view the whole deck (give it to the presenter when they want to see it): ${await deckLink(env, user, ctx)}`,
@@ -738,7 +836,8 @@ const TOOLS = [
         title: { type: "string", description: "Human title of the section" },
         content: { type: "string", description: "The section's source" },
         after: { type: "string", description: "Existing section to place it after. Omit to put it last." },
-        shared: { type: "boolean", description: "True if either presenter may edit it. Default false." },
+        shared: { type: "boolean", description: "True if every presenter may edit it. Default false." },
+        owner: { type: "string", description: "Optional: the key of the presenter who will own it (to set up a section for someone else), or shared. Default: the presenter you're working for." },
       },
       required: ["name", "title", "content"],
       additionalProperties: false,
@@ -755,7 +854,12 @@ const TOOLS = [
       if (deck.sections.some((s) => s.file === file) || (await getFile(env, file))) {
         throw new ToolError(`A section named ${slug} already exists.`);
       }
-      const added = { file, title: args.title, owner: args.shared ? "shared" : user };
+      const ownerKey = args.owner ? String(args.owner).trim().toLowerCase() : args.shared ? "shared" : user;
+      if (ownerKey !== "shared" && ownerKey !== user && !deck.people[ownerKey]) {
+        throw new ToolError(`${args.owner} isn't one of this talk's presenters (${Object.keys(deck.people).join(", ")}).`);
+      }
+      const added = { file, title: args.title, owner: ownerKey };
+      const hadNone = deck.sections.length === 0;
       const at = args.after ? deck.sections.indexOf(findSection(deck, args.after)) + 1 : deck.sections.length;
       deck.sections.splice(at, 0, added);
 
@@ -766,7 +870,7 @@ const TOOLS = [
       if (format === "quarto") {
         const entry = entryPath(deck);
         const entryFile = await getFile(env, entry);
-        const rewritten = entryFile && rewriteIncludes(entryFile.text, deck.sections);
+        const rewritten = entryFile && rewriteIncludes(entryFile.text, deck.sections, { append: hadNone });
         if (!rewritten) {
           throw new ToolError(
             `${entry} has no section include lines, so the new section cannot be wired in automatically.`
@@ -1116,10 +1220,256 @@ const TOOLS = [
   },
 ];
 
+// Tools that work on a talk's outline. Any presenter on the talk may edit it.
+TOOLS.push(
+  {
+    name: "read_outline",
+    title: "Read the outline",
+    description:
+      "Returns the talk's outline (outline.md) and its version. The outline is the plan the presenters agree on: audience, running order, who does what. Once slides exist the deck moves on from it; don't rewrite one to match the other unless asked.",
+    inputSchema: { type: "object", properties: {}, additionalProperties: false },
+    annotations: { readOnlyHint: true },
+    async run(env) {
+      const file = await getFile(env, OUTLINE_FILE);
+      if (!file) return "This talk has no outline yet. Use save_outline (without a version) to start one.";
+      return [`Version: ${file.sha}`, "", "----- outline -----", file.text].join("\n");
+    },
+  },
+  {
+    name: "save_outline",
+    title: "Save the outline",
+    description:
+      "Replaces the talk's outline. Every presenter on the talk may edit it. Requires the version from read_outline (leave it out only when there is no outline yet), so someone else's newer edit is never overwritten.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        content: { type: "string", description: "The complete new outline, in Markdown" },
+        version: { type: "string", description: "The version from read_outline" },
+        summary: { type: "string", description: "One sentence on what changed" },
+      },
+      required: ["content", "summary"],
+      additionalProperties: false,
+    },
+    annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false },
+    async run(env, user, args) {
+      const { deck } = await loadDeck(env);
+      if (!String(args.content).trim()) throw new ToolError("Refusing to save an empty outline.");
+      const current = await getFile(env, OUTLINE_FILE);
+      if (current && current.sha !== args.version) {
+        throw new ToolError(
+          args.version
+            ? "The outline changed since you read it. Call read_outline again, reapply your change, and save."
+            : "This talk already has an outline. Call read_outline, edit that version, and save with its version."
+        );
+      }
+      const result = await putFile(env, user, deck, OUTLINE_FILE, args.content, `Outline: ${args.summary}`, current && current.sha);
+      return `Saved the outline. New version: ${result.content.sha}.`;
+    },
+  }
+);
+
+// Tools that work across talks. Offered only on a person's one-link URL.
+const TALK_TOOLS = [
+  {
+    name: "list_talks",
+    title: "List talks",
+    description: "Lists the talks (deck folders) this presenter can open, with their titles. Pass a folder name as talk to the other tools.",
+    inputSchema: { type: "object", properties: {}, additionalProperties: false },
+    annotations: { readOnlyHint: true },
+    async run(env, user, args, ctx) {
+      return `Talks you can open:\n${talkList(await listTalks(env, ctx.entry))}`;
+    },
+  },
+  {
+    name: "new_talk",
+    title: "Start a new talk",
+    description:
+      "Creates a new talk: a deck folder with the same look, themes and house rules as an existing talk. " +
+      "Start from an outline (start: outline) to plan first, or from a draft deck (start: deck) with a list of sections and owners. " +
+      "Only the organizer (the person whose access covers every talk) can do this. Confirm the folder name, title and people with the presenter first.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        name: { type: "string", description: "Folder name: letters, numbers and dashes, such as 2027-04-aall-panel" },
+        title: { type: "string", description: "The talk's title" },
+        subtitle: { type: "string", description: "Optional subtitle" },
+        date: { type: "string", description: "Optional date as it should appear, such as 2027-04-15" },
+        start: { type: "string", enum: ["outline", "deck"], description: "outline: begin with an outline and no slides; deck: begin with draft sections" },
+        people: {
+          type: "array",
+          description: "Everyone presenting, including the presenter you're working for. Keys are short and lowercase, and must match their keys in other talks.",
+          items: {
+            type: "object",
+            properties: { key: { type: "string" }, name: { type: "string" } },
+            required: ["key", "name"],
+            additionalProperties: false,
+          },
+        },
+        outline: { type: "string", description: "Optional starting outline in Markdown (start: outline). Omit for a blank outline to fill in together." },
+        sections: {
+          type: "array",
+          description: "For start: deck, the sections in order. Owner is a person's key or shared. Content is optional; a placeholder slide is used if omitted.",
+          items: {
+            type: "object",
+            properties: { title: { type: "string" }, owner: { type: "string" }, content: { type: "string" } },
+            required: ["title", "owner"],
+            additionalProperties: false,
+          },
+        },
+        based_on: { type: "string", description: "An existing talk to copy the look, themes and house rules from. Required when there is more than one talk." },
+      },
+      required: ["name", "title", "start", "people"],
+      additionalProperties: false,
+    },
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false },
+    async run(env, user, args, ctx) {
+      if (!isOrganizer(ctx.entry)) {
+        throw new ToolError("Only the organizer (the person whose access covers every talk) can start a new talk. Ask them to start it and add you to it.");
+      }
+      const name = String(args.name || "").trim();
+      if (!isDeckName(name)) {
+        throw new ToolError("Use a folder name made of letters, numbers and dashes, starting with a letter or number, such as 2027-04-aall-panel.");
+      }
+      const tree = await repoTree(env);
+      if (tree.some((t) => t.path === name || t.path.startsWith(`${name}/`))) {
+        throw new ToolError(`There is already a folder called ${name}. Pick another name.`);
+      }
+      const talks = await listTalks(env, ctx.entry, tree);
+      let base = args.based_on ? String(args.based_on).trim() : talks.length === 1 ? talks[0].folder : null;
+      if (!base) {
+        throw new ToolError(`Which talk should the new one copy its look and house rules from? Pass based_on, one of:\n${talkList(talks)}`);
+      }
+      if (!talks.some((t) => t.folder === base)) throw new ToolError(`There is no talk called ${base}. Talks:\n${talkList(talks)}`);
+
+      // People: the presenter you are working for is always included.
+      const people = {};
+      for (const p of args.people || []) {
+        const key = String(p.key || "").trim().toLowerCase();
+        if (!/^[a-z0-9][a-z0-9_-]{0,39}$/.test(key) || key === "shared") throw new ToolError(`"${p.key}" can't be a person's key: use a short lowercase word, such as maria.`);
+        people[key] = { name: String(p.name || key).trim() || key };
+      }
+      const baseEnv = { ...env, DECK_DIR: base };
+      const { deck: baseDeck } = await loadDeck(baseEnv);
+      if (!people[user]) people[user] = { name: (baseDeck.people[user] && baseDeck.people[user].name) || user };
+
+      // Sections: none for an outline start; the listed ones (or one shared) for a deck start.
+      const sections = [];
+      const files = [];
+      if (args.start === "deck") {
+        const wanted = args.sections && args.sections.length ? args.sections : [{ title: "Opening", owner: "shared" }];
+        wanted.forEach((sec, i) => {
+          const owner = String(sec.owner || "shared").trim().toLowerCase();
+          if (owner !== "shared" && !people[owner]) {
+            throw new ToolError(`Section "${sec.title}" is owned by ${sec.owner}, who isn't in people. Add them or use shared.`);
+          }
+          const slug = String(sec.title || "section").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40) || "section";
+          const file = `sections/${String(i + 1).padStart(2, "0")}-${slug}.qmd`;
+          const who = owner === "shared" ? "Shared" : people[owner].name;
+          const content = String(sec.content || "").trim()
+            ? sec.content
+            : `## ${sec.title}\n\nPlaceholder: ${who} drafts this section.\n\n::: {.notes}\nbit: ${who}.\n⏱ ?\n:::\n`;
+          sections.push({ file, title: String(sec.title), owner });
+          files.push({ path: file, text: content });
+        });
+      } else if (args.start !== "outline") {
+        throw new ToolError('start must be "outline" or "deck".');
+      }
+      if (args.start === "outline") {
+        files.push({ path: OUTLINE_FILE, text: String(args.outline || "").trim() ? args.outline : outlineSkeleton(args.title, people) });
+      }
+
+      // The new deck.json and index.qmd, keeping the base talk's look.
+      const deck = { title: String(args.title), format: baseDeck.format || "quarto", entry: "index.qmd", people, sections };
+      if (baseDeck.theme) deck.theme = baseDeck.theme;
+      const names = Object.values(people).map((p) => p.name);
+      const footer = `${names.join(" & ")} · ${args.title}`;
+      const baseEntry = await getFile(baseEnv, entryPath(baseDeck));
+      const format = formatBlock(baseEntry && baseEntry.text, footer) || "format:\n  revealjs:\n    slide-number: true";
+      const header = [
+        "---",
+        `title: ${JSON.stringify(String(args.title))}`,
+        ...(args.subtitle ? [`subtitle: ${JSON.stringify(String(args.subtitle))}`] : []),
+        "author:",
+        ...names.map((n) => `  - ${JSON.stringify(n)}`),
+        ...(args.date ? [`date: ${JSON.stringify(String(args.date))}`] : []),
+        "lang: en",
+        format,
+        "---",
+        "",
+        ...sections.map((s) => `{{< include ${s.file} >}}\n`),
+      ].join("\n");
+      files.push({ path: "deck.json", text: JSON.stringify(deck, null, 2) + "\n" });
+      files.push({ path: "index.qmd", text: header.trimEnd() + "\n" });
+      files.push({ path: "images/.gitkeep", text: "" }, { path: "suggestions/.gitkeep", text: "" });
+
+      // Copied as-is from the base talk: its look and its rules. Never its
+      // sections, notes, outline, suggestions or anything else.
+      const COPY = [/^themes\//, /^_extensions\//, /^scripts\//, /^HOUSE-RULES\.md$/, /^handout\.css$/];
+      for (const t of tree) {
+        if (t.type !== "blob" || !t.path.startsWith(`${base}/`)) continue;
+        const rel = t.path.slice(base.length + 1);
+        if (COPY.some((re) => re.test(rel))) files.push({ path: rel, sha: t.sha });
+      }
+
+      await commitFiles({ ...env, DECK_DIR: name }, user, deck, files, `New talk ${name}: ${args.title}`);
+      const others = Object.keys(people).filter((k) => k !== user);
+      return [
+        `Started ${name} ("${args.title}"), with the look and house rules of ${base}.`,
+        args.start === "outline"
+          ? "It begins with an outline and no slides yet: use read_outline and save_outline with this talk. When the outline is agreed, add sections with add_section."
+          : `Sections:\n${sectionTable(deck, user)}`,
+        `Use talk: "${name}" with the other tools. The first slide pictures appear about three minutes after the first save.`,
+        others.length
+          ? `For ${others.map((k) => people[k].name).join(" and ")} to open it, the organizer adds "${name}" to their decks list in the USERS setting in Cloudflare (a new co-presenter also needs their own entry and link; see SETUP.md). Their existing link then reaches this talk too.`
+          : "",
+      ]
+        .filter(Boolean)
+        .join("\n\n");
+    },
+  },
+];
+
 // -------------------------------------------------------------- MCP layer
 
 const rpcResult = (id, result) => ({ jsonrpc: "2.0", id, result });
 const rpcError = (id, code, message) => ({ jsonrpc: "2.0", id: id ?? null, error: { code, message } });
+
+// On a person's one-link URL every deck tool takes a talk argument (get_started's
+// is optional: without it, it lists the talks).
+function talkSchema(tool) {
+  const schema = tool.inputSchema;
+  return {
+    ...schema,
+    properties: {
+      talk: { type: "string", description: "The talk's folder name, from list_talks or get_started" },
+      ...schema.properties,
+    },
+    required: tool.name === "get_started" ? schema.required || [] : ["talk", ...(schema.required || [])],
+  };
+}
+
+async function runInTalk(tool, env, user, args, ctx) {
+  const { talk, ...rest } = args;
+  if (talk === undefined || talk === null || talk === "") {
+    const talks = await listTalks(env, ctx.entry);
+    if (tool.name === "get_started") {
+      return [
+        `You are working for: ${user}`,
+        "",
+        "Talks you can open:",
+        talkList(talks),
+        "",
+        "Ask the presenter which talk to work on (or whether to start a new one with new_talk), then call get_started again with talk.",
+      ].join("\n");
+    }
+    throw new ToolError(`Say which talk: pass talk, one of:\n${talkList(talks)}`);
+  }
+  const folder = String(talk).trim();
+  if (!isDeckName(folder) || !(await mayOpen(env, ctx.entry, folder))) {
+    throw new ToolError(`There is no talk called ${talk} that you can open. Your talks:\n${talkList(await listTalks(env, ctx.entry))}`);
+  }
+  return tool.run({ ...env, DECK_DIR: folder }, user, rest, ctx);
+}
 
 async function handleRpc(msg, env, user, ctx) {
   if (!msg || msg.jsonrpc !== "2.0" || typeof msg.method !== "string") {
@@ -1135,14 +1485,17 @@ async function handleRpc(msg, env, user, ctx) {
         protocolVersion: PROTOCOLS.includes(asked) ? asked : PROTOCOLS[1],
         capabilities: { tools: { listChanged: false } },
         serverInfo: SERVER,
-        instructions: INSTRUCTIONS,
+        instructions: ctx.talks ? TALKS_INSTRUCTIONS : INSTRUCTIONS,
       });
     }
     case "ping":
       return rpcResult(msg.id, {});
     case "tools/list":
       return rpcResult(msg.id, {
-        tools: TOOLS.map(({ name, title, description, inputSchema, annotations }) => ({
+        tools: [
+          ...(ctx.talks ? TALK_TOOLS : []),
+          ...TOOLS.map((t) => ({ ...t, inputSchema: ctx.talks ? talkSchema(t) : t.inputSchema })),
+        ].map(({ name, title, description, inputSchema, annotations }) => ({
           name,
           title,
           description,
@@ -1152,10 +1505,16 @@ async function handleRpc(msg, env, user, ctx) {
       });
     case "tools/call": {
       const params = msg.params || {};
-      const tool = TOOLS.find((t) => t.name === params.name);
+      const talkTool = ctx.talks ? TALK_TOOLS.find((t) => t.name === params.name) : null;
+      const tool = talkTool || TOOLS.find((t) => t.name === params.name);
       if (!tool) return rpcError(msg.id, -32602, `Unknown tool: ${params.name}`);
       try {
-        const out = await tool.run(env, user, params.arguments || {}, ctx);
+        const args = params.arguments || {};
+        const out = talkTool
+          ? await tool.run(env, user, args, ctx)
+          : ctx.talks
+            ? await runInTalk(tool, env, user, args, ctx)
+            : await tool.run(env, user, args, ctx);
         const content = typeof out === "string" ? [{ type: "text", text: out }] : out;
         return rpcResult(msg.id, { content, isError: false });
       } catch (err) {
@@ -1184,7 +1543,8 @@ export default {
       if (!env.GITHUB_REPO || !env.GITHUB_TOKEN) return new Response("Connector is not configured.\n", { status: 500 });
       return handleDeck(request, env, view[1], view[2]);
     }
-    // /mcp/<secret> is the deck at the repo root; /mcp/<secret>/<folder> a deck folder.
+    // /mcp/<secret> is every talk the person may open (or, for a person given as
+    // a plain string, the deck at the repo root); /mcp/<secret>/<folder> one talk.
     const match = url.pathname.match(/^\/mcp\/([^/]+)(?:\/([^/]+))?\/?$/);
     if (!match) return new Response("Not found", { status: 404 });
 
@@ -1205,16 +1565,19 @@ export default {
     if (!env.GITHUB_REPO || !env.GITHUB_TOKEN) {
       return json(rpcError(null, -32603, "Connector is not configured: GITHUB_REPO or GITHUB_TOKEN is missing."), 500);
     }
-    let allowed;
-    try {
-      allowed = await mayOpen(env, entry, deck);
-    } catch {
-      return json(rpcError(null, -32603, "Could not reach GitHub to check this deck. Try again."), 502);
+    const talks = deck === "" && talksMode(entry);
+    if (!talks) {
+      let allowed;
+      try {
+        allowed = await mayOpen(env, entry, deck);
+      } catch {
+        return json(rpcError(null, -32603, "Could not reach GitHub to check this deck. Try again."), 502);
+      }
+      if (!allowed) return new Response("Not found", { status: 404 });
     }
-    if (!allowed) return new Response("Not found", { status: 404 });
 
     const user = personOf(entry);
-    const ctx = { origin: url.origin, secret };
+    const ctx = { origin: url.origin, secret, entry, talks };
     env = { ...env, DECK_DIR: deck };
 
     let body;
