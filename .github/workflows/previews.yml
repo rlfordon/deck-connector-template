@@ -73,7 +73,7 @@ jobs:
           for f in */deck.json; do
             if [ ! -f "$f" ]; then continue; fi
             d="${f%/deck.json}"
-            # Same folder-name rule as the connector: no _Meta, .github, spaces.
+            # Same folder-name rule as the connector: no _notes, .github, spaces.
             if ! [[ "$d" =~ ^[A-Za-z0-9][A-Za-z0-9._-]*$ ]] || [[ "$d" == *..* ]]; then continue; fi
             src=$(git log -1 --format=%H -- "$d" ":(exclude)$d/suggestions" ":(exclude,glob)$d/**/*.md")
             built=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1])).get("source", ""))' "$PUB/$d/manifest.json" 2>/dev/null || true)

@@ -74,7 +74,7 @@ const stem = (file) => file.split("/").pop().replace(/\.[^.]+$/, "");
 const extOf = (file) => (file.match(/\.[^./]+$/) || [""])[0];
 
 // A deck folder is one top-level folder. Folders starting with _ or . (such as
-// _Meta or .github) are never decks.
+// _notes or .github) are never decks.
 const DECK_NAME = /^[A-Za-z0-9][A-Za-z0-9._-]{0,99}$/;
 const isDeckName = (name) => typeof name === "string" && DECK_NAME.test(name) && !name.includes("..");
 
