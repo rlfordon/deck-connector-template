@@ -8,15 +8,9 @@ It is one file, `worker.js`, with no dependencies, and runs as a Cloudflare Work
 
 ## Set it up for your own talk
 
-You need a GitHub account, a free Cloudflare account, and Claude.ai with custom connectors. Plan on 30 to 45 minutes.
+**Start with [SETUP.md](SETUP.md).** It's a step-by-step guide, with no coding, that takes about 45 minutes. It uses the starter deck at [rlfordon/deck-starter](https://github.com/rlfordon/deck-starter), which you copy with GitHub's "Use this template" button.
 
-1. **Make your deck repo.** Create a new **private** GitHub repo (for example `talks`) and copy everything inside [`starter/`](starter/) into it, including the hidden `.github` folder. It holds one example deck, `my-talk/`.
-2. **Make it yours.** Rename `my-talk/` to something like `2027-04-spring-talk`. In its `deck.json`, change the title, the `people` (a short key and a name for each presenter), and the owner of each section. Update the title and author in `index.qmd`, and read `HOUSE-RULES.md`: it is what every presenter's Claude follows, so put your conventions there.
-3. **Check the slide pictures.** After your first push, open the repo's Actions tab: the "Slide previews" job runs (about three minutes), and a `previews` branch appears when it finishes.
-4. **Deploy the connector** as described under [Deploy](#deploy) below, with `GITHUB_REPO` set to your repo.
-5. **Give each presenter their link** (their own secret plus the deck folder). Each adds it to Claude as a custom connector, starts a chat, and says "get started with the deck".
-
-For another talk later, add another deck folder next to the first and add it to each presenter's `decks` list.
+The rest of this page is reference: how the connector works and what it expects.
 
 ## What Claude can do with it
 
@@ -55,12 +49,12 @@ Each deck, whether it is the repo root or a deck folder, has:
 - For Quarto decks, `index.qmd` with one `{{< include sections/... >}}` line per section and nothing else between them. Paths in `deck.json` and `index.qmd` are relative to the deck, so a deck folder can be moved into a bigger repo unchanged.
 - `scripts/` (optional in a deck folder): `build.py` and `make-previews.mjs`, which build the slide pictures.
 
-The connector also works with a single deck at the root of a repo, but the slide-pictures workflow included here (`starter/.github/workflows/previews.yml`) is written for deck folders, so the deck-folder layout is the one to use. A repo of deck folders, such as `talks`, looks like this ([`starter/`](starter/) is a working example):
+The connector also works with a single deck at the root of a repo, but the slide-pictures workflow in [deck-starter](https://github.com/rlfordon/deck-starter) is written for deck folders, so the deck-folder layout is the one to use. A repo of deck folders, such as `talks`, looks like this (deck-starter is a working example):
 
 ```
 talks/
-  .github/workflows/previews.yml   copied from starter/
-  scripts/                         copied from starter/
+  .github/workflows/previews.yml   from deck-starter
+  scripts/                         from deck-starter
   _Meta/                           private; the connector never opens it
   2027-04-spring-talk/             a deck folder, laid out as above
   2027-09-fall-talk/
