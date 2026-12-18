@@ -35,7 +35,7 @@ The rest of this page is reference: how the connector works and what it expects.
 
 ## Seeing the deck
 
-After every save the previews job renders the whole deck as one self-contained file (`deck.html` on the `previews` branch; `<deck folder>/deck.html` when the repo holds deck folders). The Worker serves it at `/deck/<token>`. Claude hands out that link: `get_started` and `deck_link` return it, and `save_section` returns it opened at the section just saved. The token is signed with the presenter's secret but is not the secret, so the link can only view, never edit, and stops working when the presenter is removed from `USERS`. It names its deck folder, so it cannot be changed to open another deck, and it stops working if that deck is taken off the presenter's list.
+After every save the previews job renders the whole deck as one self-contained file (`deck.html` on the `previews` branch; `<deck folder>/deck.html` when the repo holds deck folders). The Worker serves it at `/deck/<token>`. Claude hands out that link: `get_started` and `deck_link` return it, and `save_section` returns it opened at the section just saved. The token is signed with the presenter's secret but is not the secret, so the link can only view, never edit, and stops working when the presenter is removed from `USERS`. It names its deck folder, so it cannot be changed to open another deck, and it stops working if that deck is taken off the presenter's list. The same job builds an attendee handout with speaker notes and backup slides removed (`handout.html` and `handout.pdf`, from `scripts/render-handout.sh` and `_handout/` when the repo has them), and the Worker serves it under the same token at `/deck/<token>/handout.html` and `/deck/<token>/handout.pdf`.
 
 ## Adding images
 
